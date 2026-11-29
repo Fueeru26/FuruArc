@@ -10,6 +10,10 @@ package com.furuarc.core
  *  - byte 7 = 0, 8 = 0xFF (LZSS flag), 9..12 = 84 00 00 00 (132-byte scene header), 15 = 0, 20 = 0, 21 = 0, 22 = 0xC2, 30 = 0
  * The remaining bytes (4, 13, 14) are found with an LZSS decoder "oracle": the correct key makes decompression finish exactly at the end of the blob.
  * The final result is verified on all scenes. Tested on three real Siglus games.
+ *
+ * That layout assumption (first group = 0xFF + literals) does NOT hold for every game: some compressors write bytes 11..12 as a
+ * back-reference (10 00) and start with another flag byte. [find] therefore parses the LZSS stream of the 8 smallest scenes together and
+ * branches only on the key bytes the parse needs (constraint search); the old method stays as a fallback.
  */
 object SiglusKeys {
     class Result(val key: ByteArray, val verified: Int, val total: Int) {
@@ -53,7 +57,8 @@ object SiglusKeys {
                 fl = fl ushr 1
             }
         }
-        return Pair(o, si == n)
+        // some compressors leave 1 padding byte after the last group, so the end may be up to 2 bytes short
+        return Pair(o, n - si in 0..2)
     }
 
     private fun modeAt(blobs: List<ByteArray>, p: Int, known: Int): Int {
@@ -70,8 +75,154 @@ object SiglusKeys {
         return best
     }
 
+    // ---------- parse-driven search (no assumption about how the original compressor laid out the first group) ----------
+
+    private class St(var si: Int = 8, var o: Int = 0, var fl: Int = 0, var bit: Int = 8, var done: Boolean = false) {
+        fun copy() = St(si, o, fl, bit, done)
+    }
+
+    private const val DONE = -1
+    private const val FAIL = -2
+
+    /** Parses the LZSS stream as far as the key allows. Returns DONE, FAIL, or the index (0..15) of the first unknown key byte it needs. */
+    private fun advance(s: ByteArray, st: St, key: IntArray): Int {
+        val n = s.size
+        val easy = SiglusCodec.EASY
+        while (true) {
+            val si = st.si
+            if (si >= n - 1) { st.done = true; return DONE }
+            if (st.bit == 8) {
+                val k = key[si and 15]
+                if (k < 0) return si and 15
+                st.fl = (s[si].toInt() xor easy[si and 255].toInt() xor k) and 255
+                st.si = si + 1
+                st.bit = 0
+                continue
+            }
+            if (((st.fl shr st.bit) and 1) != 0) { st.si++; st.o++; st.bit++; continue }
+            if (si + 2 > n) return FAIL
+            val k0 = key[si and 15]
+            if (k0 < 0) return si and 15
+            val k1 = key[(si + 1) and 15]
+            if (k1 < 0) return (si + 1) and 15
+            val tok = ((s[si].toInt() xor easy[si and 255].toInt() xor k0) and 255) or
+                (((s[si + 1].toInt() xor easy[(si + 1) and 255].toInt() xor k1) and 255) shl 8)
+            val off = tok ushr 4
+            if (off == 0 || off > st.o) return FAIL
+            st.o += (tok and 15) + 2
+            st.si = si + 2
+            st.bit++
+        }
+    }
+
+    private class Budget(var nodes: Int, val limit: Int, val cancelled: () -> Boolean)
+
+    /**
+     * Depth-first search over the unknown key bytes. All [scenes] must parse together (a wrong byte kills at least one of them),
+     * and the most constrained needed byte is branched first. On success [key] holds the assignment (-1 = never needed).
+     */
+    private fun search(scenes: List<ByteArray>, key: IntArray, sts: List<St>, b: Budget): Boolean {
+        if (++b.nodes > b.limit || b.cancelled()) return false
+        var needs = 0
+        for (i in scenes.indices) {
+            val st = sts[i]
+            if (st.done) continue
+            val r = advance(scenes[i], st, key)
+            if (r == FAIL) return false
+            if (r >= 0) needs = needs or (1 shl r)
+        }
+        if (needs == 0) return true
+        var bj = -1
+        var bs: IntArray? = null
+        for (j in 0 until 16) {
+            if ((needs and (1 shl j)) == 0) continue
+            val surv = ArrayList<Int>()
+            for (v in 0..255) {
+                key[j] = v
+                var ok = true
+                for (i in scenes.indices) {
+                    if (sts[i].done) continue
+                    if (advance(scenes[i], sts[i].copy(), key) == FAIL) { ok = false; break }
+                }
+                if (ok) surv.add(v)
+            }
+            key[j] = -1
+            if (surv.isEmpty()) return false
+            if (bs == null || surv.size < bs.size) { bj = j; bs = surv.toIntArray() }
+        }
+        val cands = bs ?: return false
+        for (v in cands) {
+            key[bj] = v
+            if (search(scenes, key, sts.map { it.copy() }, b)) return true
+            if (b.nodes > b.limit) break
+        }
+        key[bj] = -1
+        return false
+    }
+
+    private fun verify(blobs: List<ByteArray>, key: ByteArray, cancelled: () -> Boolean): Int {
+        var ok = 0
+        for (s in blobs) {
+            if (cancelled()) break
+            if (probe(xorDec(s, key)).second) ok++
+        }
+        return ok
+    }
+
+    /** Tests a known key (for example from a key file) against the scenes. */
+    fun check(all: List<ByteArray>, key: ByteArray, cancelled: () -> Boolean = { false }): Result? {
+        val blobs = all.filter { it.size >= 32 }
+        if (blobs.isEmpty() || key.size != 16) return null
+        return Result(key, verify(blobs, key, cancelled), blobs.size)
+    }
+
     /** [blobs] = raw (encrypted) scene blobs from Scene.pck. */
     fun find(all: List<ByteArray>, cancelled: () -> Boolean = { false }): Result? {
+        val blobs = all.filter { it.size >= 32 }
+        if (blobs.isEmpty()) return null
+        val small = blobs.sortedBy { it.size }.take(8)
+        var best: Result? = null
+        // The first output bytes of every scene are the same (84 00 00 00 = 132-byte header), but how the compressor writes bytes 11..12
+        // differs per game: as literals (00 00) or as a back-reference to the previous zero (10 00 = offset 1, length 2, or longer runs).
+        val hyps = ArrayList<IntArray>()
+        hyps.add(intArrayOf(0x10, 0)); hyps.add(intArrayOf(0, 0))
+        for (a in 0x11..0x1f) hyps.add(intArrayOf(a, 0))
+        for (h in hyps) {
+            if (cancelled()) return null
+            val key = IntArray(16) { -1 }
+            for (j in 0 until 4) {
+                val cnt = IntArray(256)
+                for (s in blobs) cnt[(s[j].toInt() xor SiglusCodec.EASY[j].toInt() xor ((s.size ushr (8 * j)) and 255)) and 255]++
+                var b = 0
+                for (v in 1..255) if (cnt[v] > cnt[b]) b = v
+                key[j] = b
+            }
+            key[7] = modeAt(blobs, 7, 0)
+            key[9] = modeAt(blobs, 9, 0x84)
+            key[10] = modeAt(blobs, 10, 0)
+            key[11] = modeAt(blobs, 11, h[0])
+            key[12] = modeAt(blobs, 12, h[1])
+            val st = small.map { St() }
+            if (!search(small, key, st, Budget(0, 150000, cancelled))) continue
+            // key bytes 4..6 (original size) normally get fixed while parsing; if not, derive them from the output size
+            for (j in 4..6) if (key[j] < 0) {
+                val t = St()
+                advance(small[0], t, key)
+                key[j] = (small[0][j].toInt() xor SiglusCodec.EASY[j].toInt() xor ((t.o ushr (8 * (j - 4))) and 255)) and 255
+            }
+            val kb = ByteArray(16) { (if (key[it] < 0) 0 else key[it]).toByte() }
+            val ok = verify(blobs, kb, cancelled)
+            val r = Result(kb, ok, blobs.size)
+            if (best == null || r.verified > best.verified) best = r
+            if (r.ok) return r
+        }
+        val legacy = findLegacy(all, cancelled)
+        if (legacy != null && (best == null || legacy.verified > best.verified)) best = legacy
+        return best
+    }
+
+    /** Old assumption-based search (first LZSS group = 0xFF flag + 84 00 00 00 literals). Fallback only. */
+    private fun findLegacy(all: List<ByteArray>, cancelled: () -> Boolean): Result? {
         val blobs = all.filter { it.size >= 32 }
         if (blobs.isEmpty()) return null
         val key = ByteArray(16)

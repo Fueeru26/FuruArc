@@ -87,7 +87,7 @@ object CatSystem2Format : ArchiveFormat {
     private val PASS_SPEC = OptionSpec(
         key = "cs2pass", kind = OptKind.TEXT,
         en = "Password (encrypted INT)", id = "Password (INT terenkripsi)",
-        default = "",
+        default = "", keyFile = true,
         hintEn = "Only for archives with __key__.dat. Use Key Finder on the game's .exe.",
         hintId = "Hanya untuk arsip ber-__key__.dat. Cari lewat Pencari Kunci pada .exe game.",
     )

@@ -207,6 +207,7 @@ private fun OptionRow(sp: OptionSpec, value: String, lang: Lang, enabled: Boolea
                     label = sp.label(lang),
                     number = sp.kind == OptKind.NUMBER,
                 )
+                if (sp.keyFile) KeyFileButton(lang, enabled, onChange)
                 HintText(sp.hint(lang))
             }
         }
@@ -218,4 +219,50 @@ private fun HintText(t: String) {
     if (t.isEmpty()) return
     val p = LocalPalette.current
     Text(t, fontSize = 12.sp, color = p.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+}
+
+/** "Load key file": picks key.toml / System.json / a hex text file and puts the key it holds into the field. */
+@Composable
+private fun KeyFileButton(lang: Lang, enabled: Boolean, onLoaded: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val id = lang == Lang.ID
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val parsed = withContext(Dispatchers.IO) {
+                try {
+                    ctx.contentResolver.openInputStream(uri)?.use { i ->
+                        val bo = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(8192)
+                        var total = 0L
+                        while (true) {
+                            val r = i.read(buf)
+                            if (r < 0) break
+                            total += r
+                            if (total > com.furuarc.core.KeyFile.MAX_SIZE) return@use null
+                            bo.write(buf, 0, r)
+                        }
+                        com.furuarc.core.KeyFile.parse(String(bo.toByteArray(), Charsets.UTF_8))
+                    }
+                } catch (e: Exception) { null }
+            }
+            if (parsed != null) {
+                onLoaded(parsed.fieldValue)
+                val n = parsed.bytes?.size
+                android.widget.Toast.makeText(
+                    ctx,
+                    if (n != null) (if (id) "Kunci dimuat ($n byte)" else "Key loaded ($n bytes)") else (if (id) "Kunci dimuat" else "Key loaded"),
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            } else {
+                android.widget.Toast.makeText(
+                    ctx,
+                    if (id) "Kunci tidak ditemukan di file ini (didukung: key.toml, System.json, teks hex)" else "No key found in this file (supported: key.toml, System.json, hex text)",
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    SecondaryButton(if (id) "Muat file kunci" else "Load key file", enabled) { launcher.launch(arrayOf("*/*")) }
 }

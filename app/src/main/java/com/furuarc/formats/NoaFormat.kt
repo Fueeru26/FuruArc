@@ -43,7 +43,7 @@ object NoaFormat : ArchiveFormat {
     private val PASS_SPEC = OptionSpec(
         key = "noapass", kind = OptKind.TEXT,
         en = "Password (encrypted NOA)", id = "Password (NOA terenkripsi)",
-        default = "",
+        default = "", keyFile = true,
         hintEn = "Only for BSHF-encrypted entries. Key Finder can read it from the game's .exe (IDR_COTOMI).",
         hintId = "Hanya untuk entri terenkripsi BSHF. Pencari Kunci bisa membacanya dari .exe game (IDR_COTOMI).",
     )

@@ -30,6 +30,15 @@ android {
     // variables (CI) or from an untracked `keystore.properties` in the project root (local builds).
     // Without them, `assembleRelease` produces an unsigned APK; debug builds are not affected.
     signingConfigs {
+        // Debug builds are always signed with this fixed, public debug keystore (password "android"), so every debug APK
+        // has the same signature and installs over the previous one. CI runners would otherwise generate a new random
+        // debug key for each build ("Package conflicts with the existing one"). It is never used for release.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = file(ksFile!!)
@@ -41,6 +50,9 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")

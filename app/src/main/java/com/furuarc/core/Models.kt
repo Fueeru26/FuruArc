@@ -54,6 +54,8 @@ class OptionSpec(
     val hintEn: String = "",
     val hintId: String = "",
     val showIf: Pair<String, String>? = null,
+    /** TEXT only: shows a "Load key file" button (key.toml, System.json, hex text) that fills the field. */
+    val keyFile: Boolean = false,
 )
 
 /** File name encoding dropdown (used by many formats). */

@@ -19,6 +19,11 @@ All notable changes to FuruArc are listed here.
   - **Clean Up Project**: Unpack archive, Scan assets, Find duplicates (delete the copies), Tidy file names (Name Optimization), Shrink assets (Mixed Converter), Pack archive. Unpack, Convert and Pack are marked Done automatically.
   - **Localize Assets Project**: Unpack archive, View assets (Media Player), Edit images (Image Editor), Convert assets (Mixed Converter), Compare with the original, Pack archive. For translating text inside game images. Unpack, Convert and Pack are marked Done automatically.
 
+### Fixed
+- **Debug APK updates**: every debug build is signed with the same fixed debug keystore (`app/debug.keystore`, public, debug only), so a new debug APK installs over the installed one instead of failing with "Package conflicts with the existing one". The first install after this change still needs the old debug app to be uninstalled once. Release signing is unchanged.
+- **Load key file**: the Key field of Unpack / Pack (SiglusEngine, CatSystem2, NOA) has a **Load key file** button that reads a key.toml, an RPG Maker System.json or a plain hex text file and fills the field. **Key Finder** also reads key files (key.toml and similar) in the game folder and checks the key against Scene.pck before deriving one.
+- **Key Finder (SiglusEngine)** no longer assumes how the original compressor wrote the first bytes of a scene. It parses the compressed data of the smallest scenes together and searches only the key bytes the data needs, so games whose scenes start differently now give the correct key, and scenes that end with one padding byte count as valid. The old method stays as a fallback.
+
 ## 1.06
 
 ### Changed

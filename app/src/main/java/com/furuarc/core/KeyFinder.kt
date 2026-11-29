@@ -80,6 +80,8 @@ object KeyFinder {
         val gameexes = files.filter { name(it.path).equals("Gameexe.dat", true) }
         val hasExe = files.any { name(it.path).equals("SiglusEngine.exe", true) }
         var foundPck = false
+        // key files lying in the folder (key.toml ...): tried first, they are cheaper and more certain than deriving the key
+        val keyFiles = readKeyFiles(files).filter { it.second.bytes?.size == 16 }
         for (f in pcks) {
             if (cancelled()) return
             try {
@@ -92,7 +94,14 @@ object KeyFinder {
                         notes.add(t("${f.path}: Scene.pck Siglus ini tidak memakai kunci exe.", "${f.path}: this Siglus Scene.pck uses no exe key."))
                         return@use
                     }
-                    val r = SiglusPckFormat.findKey(src, cancelled)
+                    var r: SiglusKeys.Result? = null
+                    var fromFile: String? = null
+                    for ((kn, kp) in keyFiles) {
+                        val c = SiglusPckFormat.checkKey(src, kp.bytes!!)
+                        if (c != null && c.ok) { r = c; fromFile = kn; break }
+                        notes.add(t("$kn: kunci di file ini tidak cocok dengan ${f.path} (${c?.verified ?: 0} dari ${c?.total ?: 0} scene).", "$kn: the key in this file does not match ${f.path} (${c?.verified ?: 0} of ${c?.total ?: 0} scenes)."))
+                    }
+                    if (r == null) r = SiglusPckFormat.findKey(src, cancelled)
                     if (r == null) {
                         notes.add(t("${f.path}: kunci Siglus tidak ditemukan (data scene tidak cocok dengan pola yang dikenal).", "${f.path}: Siglus key not found (scene data does not match the known pattern)."))
                         return@use
@@ -112,11 +121,12 @@ object KeyFinder {
                     }
                     val verified = if (r.ok) 2 else 1
                     val note = StringBuilder()
-                    note.append(t("Dipulihkan dari data Scene.pck: ${r.verified} dari ${r.total} scene berhasil didekripsi dengan kunci ini.", "Recovered from the Scene.pck data: ${r.verified} of ${r.total} scenes decrypt correctly with this key."))
+                    if (fromFile != null) note.append(t("Dibaca dari file kunci $fromFile dan dicocokkan dengan data: ", "Read from the key file $fromFile and checked against the data: ")).append(t("${r.verified} dari ${r.total} scene berhasil didekripsi. ", "${r.verified} of ${r.total} scenes decrypt correctly. "))
+                    else note.append(t("Dipulihkan dari data Scene.pck: ${r.verified} dari ${r.total} scene berhasil didekripsi dengan kunci ini.", "Recovered from the Scene.pck data: ${r.verified} of ${r.total} scenes decrypt correctly with this key."))
                     if (gx > 0) note.append(' ').append(t("Gameexe.dat juga cocok dengan kunci ini.", "Gameexe.dat matches this key too."))
                     else if (gameexes.isNotEmpty()) note.append(' ').append(t("Gameexe.dat di folder ini tidak cocok dengan kunci ini.", "Gameexe.dat here does not match this key."))
-                    if (hasExe) note.append(' ').append(t("Kunci tidak tersimpan utuh di SiglusEngine.exe (dirakit saat game berjalan), jadi dicari dari data scene.", "The key is not stored whole in SiglusEngine.exe (it is assembled at run time), so it is derived from the scene data."))
-                    hits.add(KeyHit("siglus", "Siglus Engine", t("Kunci exe (16 byte)", "Exe key (16 bytes)"), hex(r.key), hex(r.key), verified, f.path, note.toString(), enc))
+                    if (hasExe && fromFile == null) note.append(" ").append(t("Kunci tidak tersimpan utuh di SiglusEngine.exe (dirakit saat game berjalan), jadi dicari dari data scene.", "The key is not stored whole in SiglusEngine.exe (it is assembled at run time), so it is derived from the scene data."))
+                    hits.add(KeyHit("siglus", "Siglus Engine", if (fromFile != null) t("Kunci exe (16 byte, dari $fromFile)", "Exe key (16 bytes, from $fromFile)") else t("Kunci exe (16 byte)", "Exe key (16 bytes)"), hex(r.key), hex(r.key), verified, f.path, note.toString(), enc))
                 }
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
@@ -127,6 +137,17 @@ object KeyFinder {
         if (!foundPck && gameexes.any { gameexeEncrypted(it) }) {
             notes.add(t("Gameexe.dat Siglus terenkripsi, tetapi tidak ada Scene.pck di folder ini untuk mencari kuncinya.", "Siglus Gameexe.dat is encrypted, but there is no Scene.pck here to derive the key from."))
         }
+    }
+
+    private fun readKeyFiles(files: List<KfFile>): List<Pair<String, KeyFile.Parsed>> {
+        val out = ArrayList<Pair<String, KeyFile.Parsed>>()
+        for (f in files) {
+            if (!KeyFile.looksLikeKeyFile(f.path) || f.size < 8 || f.size > KeyFile.MAX_SIZE) continue
+            try {
+                f.open().use { s -> KeyFile.parse(String(s.readFully(0, f.size.toInt()), Charsets.UTF_8))?.let { out.add(name(f.path) to it) } }
+            } catch (e: Exception) { /* not readable: skip */ }
+        }
+        return out
     }
 
     private fun gameexeEncrypted(g: KfFile): Boolean = try {

@@ -106,7 +106,7 @@ Bongkar, kemas dan terjemahkan visual novel di 24 engine (lihat [Engine yang did
 | Bongkar Arsip | Ekstrak seluruh arsip atau hanya file terpilih, satu atau banyak arsip sekaligus. |
 | Kemas Arsip | Buat arsip untuk engine terpilih dari sebuah folder. |
 | Lihat Isi Arsip | Telusuri dan cari isi arsip dengan pratinjau gambar dan teks. |
-| Pencari Kunci | Cari kunci enkripsi di folder game dan file yang memakainya. |
+| Pencari Kunci | Cari kunci enkripsi di folder game dan file yang memakainya; file kunci (key.toml) di folder juga dibaca dan dicocokkan. |
 | Ekspor Teks Skrip | Kumpulkan dialog dan pilihan ke satu file CSV, TXT, JSON atau JSON VNTP. |
 | Impor Teks Skrip | Masukkan kembali terjemahan CSV, TXT atau JSON ke skrip game. |
 | Daftar Isi Arsip | Simpan nama dan ukuran semua file di dalam arsip. |

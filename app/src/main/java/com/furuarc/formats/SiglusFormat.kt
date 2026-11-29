@@ -15,7 +15,8 @@ val SIGLUS_KEY_SPEC = OptionSpec(
     key = "skey", kind = OptKind.TEXT,
     en = "Exe key (only if the game needs it)", id = "Kunci exe (hanya jika game memerlukannya)",
     hintEn = "Exe key (only if the game needs it). Leave empty: for Scene.pck the key is found automatically. Gameexe.dat needs the key if it is encrypted (use Key Finder): 16 hex bytes (e.g. 0x12, 0x34, … or 32 hex digits) or the 暗号 text.",
-    hintId = "Kunci exe (hanya jika game memerlukannya). Kosongkan: untuk Scene.pck kunci dicari otomatis. Gameexe.dat yang terenkripsi butuh kunci (cari dengan Pencari Kunci): 16 byte hex (mis. 0x12, 0x34, … atau 32 digit hex) atau teks 暗号.",
+    hintId = "Kunci exe (hanya jika game memerlukannya). Kosongkan: untuk Scene.pck kunci dicari otomatis. Gameexe.dat yang terenkripsi butuh kunci (cari dengan Pencari Kunci): 16 byte hex (mis. 0x12, 0x34, … atau 32 digit hex) atau teks 暗号. Bisa juga dimuat dari file kunci (key.toml).",
+    keyFile = true,
 )
 
 private fun keyOf(opts: Options): ByteArray? {
@@ -98,6 +99,13 @@ object SiglusPckFormat : ArchiveFormat {
         val h = readHdr(src)
         if (h.mod == 0) return null
         return SiglusKeys.find(rawBlobs(src, h), cancelled)
+    }
+
+    /** Tests a given exe key (for example from key.toml) against the scenes of this Scene.pck. null if the file is not encrypted. */
+    fun checkKey(src: RandomSource, key: ByteArray): SiglusKeys.Result? {
+        val h = readHdr(src)
+        if (h.mod == 0) return null
+        return SiglusKeys.check(rawBlobs(src, h), key)
     }
 
     private fun resolveKey(src: RandomSource, h: Hdr, opts: Options): ByteArray? {
