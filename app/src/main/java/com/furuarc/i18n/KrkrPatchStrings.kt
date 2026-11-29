@@ -6,22 +6,39 @@ import com.furuarc.settings.Lang
 class KrkrPatchStr(private val lang: Lang) {
     private fun p(idT: String, en: String, ja: String, zh: String, ko: String) = when (lang) { Lang.ID -> idT; Lang.JA -> ja; Lang.ZH -> zh; Lang.KO -> ko; else -> en }
 
-    val title get() = p("Patch Kirikiroid2", "Kirikiroid2 Patch", "Kirikiroid2パッチ", "Kirikiroid2 补丁", "Kirikiroid2 패치")
-    val sub get() = p(
+    val menuTitle get() = p("Patch Kirikiroid2", "Kirikiroid2 Patch", "Kirikiroid2パッチ", "Kirikiroid2 补丁", "Kirikiroid2 패치")
+    val menuSub get() = p(
+        "Siapkan game Kirikiri agar bisa dimainkan di Kirikiroid2 (klasik atau KirikiriZ)",
+        "Prepare a KiriKiri game so it can be played in Kirikiroid2 (classic or KiriKiri Z)",
+        "KiriKiriゲームをKirikiroid2で遊べるように準備します（旧版またはKiriKiriZ）",
+        "让 KiriKiri 游戏可在 Kirikiroid2 中运行（经典版或 KiriKiriZ）",
+        "KiriKiri 게임을 Kirikiroid2에서 실행할 수 있게 준비합니다(구형 또는 KiriKiriZ)",
+    )
+    val classicTitle get() = p("Patch Kirikiri Klasik", "Classic KiriKiri Patch", "旧KiriKiriパッチ", "经典 KiriKiri 补丁", "구형 KiriKiri 패치")
+    val classicSub get() = p(
         "Ubah arsip XP3 game Kirikiri klasik menjadi arsip polos agar bisa dimainkan di Kirikiroid2",
         "Turn the XP3 archives of a classic KiriKiri game into plain archives so it can be played in Kirikiroid2",
         "旧KiriKiriゲームのXP3を暗号なしのXP3に変換し、Kirikiroid2で遊べるようにします",
         "把经典 KiriKiri 游戏的 XP3 转为无加密的 XP3，以便在 Kirikiroid2 中运行",
         "구형 KiriKiri 게임의 XP3를 암호 없는 XP3로 변환해 Kirikiroid2에서 실행할 수 있게 합니다",
     )
+    val zTitle get() = p("Patch KirikiriZ", "KiriKiri Z Patch", "KiriKiriZパッチ", "KiriKiriZ 补丁", "KiriKiriZ 패치")
+    val zSub get() = p(
+        "Dekripsi arsip KirikiriZ (termasuk Hxv4) dan siapkan skrip agar bisa dimainkan di Kirikiroid2",
+        "Decrypt the archives of a KiriKiri Z game (Hxv4 included) and prepare its scripts for Kirikiroid2",
+        "KiriKiriZのアーカイブ（Hxv4含む）を復号し、Kirikiroid2向けにスクリプトを整えます",
+        "解密 KiriKiriZ 归档（含 Hxv4）并整理脚本以便在 Kirikiroid2 中运行",
+        "KiriKiriZ 아카이브(Hxv4 포함)를 복호화하고 Kirikiroid2용으로 스크립트를 정리합니다",
+    )
+    val title get() = classicTitle
     val pickIn get() = p("Folder game (berisi file .xp3)", "Game folder (with the .xp3 files)", "ゲームフォルダ（.xp3を含む）", "游戏文件夹（含 .xp3）", "게임 폴더(.xp3 포함)")
     val pickOut get() = p("Folder hasil patch", "Patch output folder", "パッチの出力フォルダ", "补丁输出文件夹", "패치 출력 폴더")
     val hint get() = p(
-        "Semua file .xp3 di folder game (termasuk sub-folder) dibaca, dibongkar dengan kunci yang terdeteksi, lalu ditulis ulang sebagai XP3 polos dengan nama yang sama di folder hasil. Salin hasilnya ke folder game di perangkat (ganti yang lama), lalu buka dengan Kirikiroid2. Pemeriksaan tanda tangan (sigcheck.dll di release.ks) dan pemeriksaan file .cf ikut dihapus. File asli tidak diubah.",
-        "Every .xp3 in the game folder (sub-folders included) is read, decrypted with the detected key and written again as a plain XP3 with the same name in the output folder. Copy the result over the game files on your device and open the game with Kirikiroid2. The signature check (sigcheck.dll in release.ks) and the .cf file check are removed too. Your original files are not changed.",
-        "ゲームフォルダ内のすべての.xp3（サブフォルダ含む）を読み込み、検出した鍵で復号し、同じ名前の暗号なしXP3として出力フォルダに書き出します。結果を端末のゲームフォルダにコピーして置き換え、Kirikiroid2で開いてください。署名チェック（release.ksのsigcheck.dll）も削除されます。元のファイルは変更されません。",
-        "读取游戏文件夹（含子文件夹）中所有 .xp3，用检测到的密钥解密，并以同名无加密 XP3 写入输出文件夹。把结果复制到设备上的游戏文件夹覆盖原文件，再用 Kirikiroid2 打开。签名校验（release.ks 中的 sigcheck.dll）也会被移除。原文件不会被修改。",
-        "게임 폴더(하위 폴더 포함)의 모든 .xp3를 읽어 검출한 키로 복호화한 뒤 같은 이름의 암호 없는 XP3로 출력 폴더에 씁니다. 결과를 기기의 게임 폴더에 덮어쓰고 Kirikiroid2로 여세요. 서명 검사(release.ks의 sigcheck.dll)도 제거됩니다. 원본 파일은 변경되지 않습니다.",
+        "Semua .xp3 di folder game dibongkar lalu ditulis ulang sebagai XP3 polos dengan nama yang sama. Salin hasilnya ke folder game (ganti yang lama), lalu buka di Kirikiroid2. File asli tidak diubah.",
+        "Every .xp3 in the game folder is decrypted and rewritten as a plain XP3 with the same name. Copy the result over the game files, then open the game in Kirikiroid2. Your originals are not changed.",
+        "ゲームフォルダ内のすべての.xp3を復号し、同名の暗号なしXP3として書き出します。結果をゲームフォルダに上書きコピーし、Kirikiroid2で開きます。元のファイルは変更されません。",
+        "解密游戏文件夹中所有 .xp3，并以同名无加密 XP3 重写。把结果覆盖复制到游戏文件夹，再用 Kirikiroid2 打开。原文件不会被修改。",
+        "게임 폴더의 모든 .xp3를 복호화해 같은 이름의 암호 없는 XP3로 다시 씁니다. 결과를 게임 폴더에 덮어쓴 뒤 Kirikiroid2로 여세요. 원본은 변경되지 않습니다.",
     )
     val start get() = p("Buat patch", "Create patch", "パッチを作成", "生成补丁", "패치 만들기")
     val cancel get() = p("Batalkan", "Cancel", "キャンセル", "取消", "취소")
@@ -32,10 +49,25 @@ class KrkrPatchStr(private val lang: Lang) {
     fun modeText(mode: String): String = when {
         mode == "plain" -> p("tidak terenkripsi", "not encrypted", "暗号なし", "未加密", "암호 없음")
         mode == "per-file" -> p("kunci per file (Adler-32)", "per-file key (Adler-32)", "ファイル別の鍵（Adler-32）", "按文件密钥（Adler-32）", "파일별 키(Adler-32)")
+        mode == "hxv4" -> "Cxdec Hxv4"
         mode == "empty" -> p("arsip kosong (disalin)", "empty archive (copied)", "空のアーカイブ（コピー）", "空归档（已复制）", "빈 아카이브(복사)")
         mode.startsWith("xor:") -> p("XOR satu byte 0x", "single-byte XOR 0x", "1バイトXOR 0x", "单字节 XOR 0x", "1바이트 XOR 0x") + mode.removePrefix("xor:")
         else -> p("enkripsi tidak dikenali", "encryption not recognised", "暗号方式が不明", "无法识别加密方式", "알 수 없는 암호화")
     }
+    val hxv4Error get() = p(
+        "Arsip memakai enkripsi Cxdec Hxv4 (nama file berupa hash). Belum bisa diproses di sini.",
+        "This archive uses Cxdec Hxv4 encryption (file names are hashes). It cannot be processed here yet.",
+        "このアーカイブはCxdec Hxv4暗号です（ファイル名がハッシュ）。ここではまだ処理できません。",
+        "此归档使用 Cxdec Hxv4 加密（文件名为哈希）。暂时无法在此处理。",
+        "이 아카이브는 Cxdec Hxv4 암호를 사용합니다(파일 이름이 해시). 아직 여기서 처리할 수 없습니다.",
+    )
+    val zHint get() = p(
+        "Semua .xp3 di folder game dibongkar lalu ditulis ulang sebagai XP3 polos dengan nama yang sama. Arsip Cxdec Hxv4 dikenali dan dilaporkan. Salin hasilnya ke folder game (ganti yang lama), lalu buka di Kirikiroid2. File asli tidak diubah.",
+        "Every .xp3 in the game folder is decrypted and rewritten as a plain XP3 with the same name. Cxdec Hxv4 archives are recognised and reported. Copy the result over the game files, then open the game in Kirikiroid2. Your originals are not changed.",
+        "ゲームフォルダ内のすべての.xp3を復号し、同名の暗号なしXP3として書き出します。Cxdec Hxv4のアーカイブは検出して報告します。結果をゲームフォルダに上書きコピーし、Kirikiroid2で開きます。元のファイルは変更されません。",
+        "解密游戏文件夹中所有 .xp3，并以同名无加密 XP3 重写。会识别并报告 Cxdec Hxv4 归档。把结果覆盖复制到游戏文件夹，再用 Kirikiroid2 打开。原文件不会被修改。",
+        "게임 폴더의 모든 .xp3를 복호화해 같은 이름의 암호 없는 XP3로 다시 씁니다. Cxdec Hxv4 아카이브는 감지해 보고합니다. 결과를 게임 폴더에 덮어쓴 뒤 Kirikiroid2로 여세요. 원본은 변경되지 않습니다.",
+    )
     fun files(n: Int) = p("$n file", "$n files", "$n ファイル", "$n 个文件", "$n 파일")
     fun patchedText(names: String) = p("Diubah: $names", "Changed: $names", "変更: $names", "已修改：$names", "변경: $names")
     fun mismatch(n: Int) = p("$n file tidak cocok dengan checksum", "$n files do not match their checksum", "$n 個のファイルがチェックサム不一致", "$n 个文件校验和不匹配", "$n 개 파일 체크섬 불일치")

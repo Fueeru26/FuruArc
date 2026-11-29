@@ -12,33 +12,50 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.furuarc.KrkrJobRunner
 import com.furuarc.KrkrPatchJobs
+import com.furuarc.KrkrZJobs
 import com.furuarc.i18n.krkrPatchStr
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 
-/** Kirikiroid2 patch for classic KiriKiri games. */
+/** Group menu: Classic KiriKiri patch and KiriKiri Z patch. */
 @Composable
-fun KrkrPatchScreen(onBack: () -> Unit) {
+fun KrkrPatchMenuScreen(onClassic: () -> Unit, onZ: () -> Unit, onBack: () -> Unit) {
+    val c = krkrPatchStr(LocalLang.current)
+    MenuListScreen(
+        c.menuTitle,
+        listOf(
+            MenuSpec(AppIcons.AutoFix, c.classicTitle, c.classicSub, onClassic),
+            MenuSpec(AppIcons.AutoFix, c.zTitle, c.zSub, onZ),
+        ),
+        onBack,
+    )
+}
+
+/** Kirikiroid2 patch: classic KiriKiri games ([z] = false) or KiriKiri Z games ([z] = true). */
+@Composable
+fun KrkrPatchScreen(z: Boolean = false, onBack: () -> Unit) {
     val p = LocalPalette.current
     val c = krkrPatchStr(LocalLang.current)
-    val st by KrkrPatchJobs.state.collectAsState()
-    val pickIn = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> if (u != null) KrkrPatchJobs.pickIn(u) }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> if (u != null) KrkrPatchJobs.pickOut(u) }
+    val jobs: KrkrJobRunner = if (z) KrkrZJobs else KrkrPatchJobs
+    val st by jobs.state.collectAsState()
+    val pickIn = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> if (u != null) jobs.pickIn(u) }
+    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> if (u != null) jobs.pickOut(u) }
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {
-        ScreenHeader(c.title, onBack)
+        ScreenHeader(if (z) c.zTitle else c.classicTitle, onBack)
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) {
             item { PickerCard(AppIcons.Folder, c.pickIn, st.inName, AppIcons.Folder) { if (!st.running) pickIn.launch(null) } }
             item { PickerCard(AppIcons.Folder, c.pickOut, st.outName, AppIcons.Folder) { if (!st.running) pickOut.launch(null) } }
-            item { Hint(c.hint) }
-            item { PrimaryButton(c.start, st.inName != null && st.outName != null && !st.running) { KrkrPatchJobs.start() } }
+            item { Hint(if (z) c.zHint else c.hint) }
+            item { PrimaryButton(c.start, st.inName != null && st.outName != null && !st.running) { jobs.start() } }
             st.error?.let { e -> item { ErrorCard(e) } }
             if (st.running) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(if (st.listing) "…" else c.progress(st.label, st.step + 1, st.steps), color = p.muted, fontSize = 13.sp)
                         LinearProgressIndicator(if (st.steps > 0) st.step.toFloat() / st.steps else 0f, Modifier.fillMaxWidth(), color = p.accent)
-                        SecondaryButton(c.cancel) { KrkrPatchJobs.cancel() }
+                        SecondaryButton(c.cancel) { jobs.cancel() }
                     }
                 }
             }
@@ -63,7 +80,7 @@ fun KrkrPatchScreen(onBack: () -> Unit) {
                                 Text(c.modeText(r.mode) + " · " + c.files(r.files), color = p.muted, fontSize = 13.sp)
                                 if (r.patched.isNotEmpty()) Text(c.patchedText(r.patched.joinToString()), color = p.muted, fontSize = 13.sp)
                                 if (r.bad > 0) Text(c.mismatch(r.bad), color = Color(0xFFFFB74D), fontSize = 13.sp)
-                                if (r.error != null) Text(r.error, color = Color(0xFFE57373), fontSize = 13.sp)
+                                if (r.error != null) Text(if (r.error == "hxv4") c.hxv4Error else r.error, color = Color(0xFFE57373), fontSize = 13.sp)
                                 if (r.ok && r.files > 0) Text(c.verified, color = p.muted, fontSize = 12.sp, lineHeight = 17.sp)
                             }
                         }
@@ -79,7 +96,7 @@ fun KrkrPatchScreen(onBack: () -> Unit) {
                 }
                 if (st.finished && st.results.isNotEmpty()) {
                     item { Hint(c.nextSteps) }
-                    item { ExportBar(st.inName ?: "patch") { KrkrPatchJobs.reportText() } }
+                    item { ExportBar(st.inName ?: "patch") { jobs.reportText() } }
                 }
             }
         }

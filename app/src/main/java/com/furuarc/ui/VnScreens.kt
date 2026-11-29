@@ -61,9 +61,11 @@ fun VnToolsScreen(
     onEngines: () -> Unit,
     onBack: () -> Unit,
     onKeyFinder: () -> Unit = {},
+    onKrkrPatch: () -> Unit = {},
 ) {
     val s = LocalStr.current
     val ts = ScriptStrings.of(LocalLang.current)
+    val kp = com.furuarc.i18n.krkrPatchStr(LocalLang.current)
     val ck = com.furuarc.i18n.checkStr(LocalLang.current)
     MenuListScreen(
         s.menuVnTitle,
@@ -71,6 +73,7 @@ fun VnToolsScreen(
             MenuSpec(AppIcons.Gamepad, ts.engineListTitle, ts.engineListSub, onEngines),
             MenuSpec(AppIcons.Unarchive, ts.autoUnpackTitle, ts.autoUnpackSub, onUnpack),
             MenuSpec(AppIcons.Archive, ts.autoPackTitle, ts.autoPackSub, onPack),
+            MenuSpec(AppIcons.AutoFix, kp.menuTitle, kp.menuSub, onKrkrPatch),
             MenuSpec(AppIcons.Edit, ts.autoScriptsTitle, ts.autoScriptsSub, onScripts),
         ),
         onBack,
@@ -173,7 +176,7 @@ fun EngineScreen(
         }
         if (engine.id == "xp3") {
             val kp = com.furuarc.i18n.krkrPatchStr(lang)
-            MenuCard(AppIcons.AutoFix, kp.title, kp.sub, onKrkrPatch)
+            MenuCard(AppIcons.AutoFix, kp.menuTitle, kp.menuSub, onKrkrPatch)
         }
         if (tools.isNotEmpty()) {
             GroupTitle(ts.toolsHeader)

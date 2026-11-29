@@ -32,7 +32,12 @@ data class KrkrPatchState(
 )
 
 /** Kirikiroid2 patch for classic KiriKiri games (see [KrkrPatch]): converts every XP3 of a game folder into a plain XP3 in another folder. */
-object KrkrPatchJobs {
+object KrkrPatchJobs : KrkrJobRunner("krkrpatch")
+
+/** Kirikiroid2 patch for KiriKiri Z games: same conversion; archives that use Hxv4 are recognised and reported. */
+object KrkrZJobs : KrkrJobRunner("krkrz")
+
+open class KrkrJobRunner(private val workName: String) {
     private val _state = MutableStateFlow(KrkrPatchState())
     val state: StateFlow<KrkrPatchState> = _state.asStateFlow()
     private var job: Job? = null
@@ -85,7 +90,7 @@ object KrkrPatchJobs {
         _state.update { it.copy(running = true, listing = true, finished = false, results = emptyList(), plugins = emptyMap(), error = null, step = 0, steps = 0, label = "") }
         job = Engine.scope.launch {
             val ctx = coroutineContext
-            val work = File(Engine.app.cacheDir, "krkrpatch")
+            val work = File(Engine.app.cacheDir, workName)
             try {
                 work.deleteRecursively(); work.mkdirs()
                 val refs = ArrayList<Ref>()

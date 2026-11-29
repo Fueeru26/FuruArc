@@ -93,6 +93,18 @@ object KrkrPatch {
         return null
     }
 
+    /**
+     * Cxdec Hxv4 archives store every file under a synthetic name (one to five characters in U+5000..U+8FFF, base 16384),
+     * the real name is a hash that only the game knows (see KrkrDumpX-rs, hxv4_fake_name).
+     */
+    fun isHxv4Name(name: String): Boolean {
+        if (name.isEmpty() || name.length > 5) return false
+        if (name.length > 1 && name.last().code == 0x5000) return false
+        return name.all { it.code in 0x5000..0x8FFF }
+    }
+
+    fun isHxv4(entries: List<Entry>): Boolean = entries.isNotEmpty() && entries.count { isHxv4Name(it.name) } * 10 >= entries.size * 9
+
     fun modeName(m: Int?): String = when (m) {
         null -> "?"
         0 -> "plain"
@@ -186,6 +198,7 @@ object KrkrPatch {
                 }
                 return ArchiveResult(name, 0, "empty", emptyList(), 0, outFile.length(), null)
             }
+            if (isHxv4(entries)) return ArchiveResult(name, entries.size, "hxv4", emptyList(), 0, 0, "hxv4")
             val mode = detectMode(src, entries)
                 ?: return ArchiveResult(name, entries.size, "?", emptyList(), 0, 0, "unknown encryption")
             val key = if (mode == 0) null else mode

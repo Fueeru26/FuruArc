@@ -107,7 +107,7 @@ Unpack, pack and translate visual novels across 24 engines (see [Supported engin
 | Unpack Archive | Extract an entire archive or only selected files, one archive or many at once. |
 | Pack Archive | Create an archive for the chosen engine from a folder. |
 | View Archive Contents | Browse and search inside an archive with image and text previews. |
-| Kirikiroid2 Patch | Classic KiriKiri games: rewrite every `.xp3` as a plain XP3 (Engine List > Kirikiri). |
+| Kirikiroid2 Patch | Classic KiriKiri and KiriKiri Z games: rewrite every `.xp3` as a plain XP3 (VN Tools; Cxdec Hxv4 archives are only recognised). |
 | Key Finder | Find the encryption key in a game folder and the files that use it; a key file (key.toml) in the folder is read and checked too. |
 | Export Script Text | Collect dialogue and choices into one CSV, TXT, JSON or JSON VNTP file. |
 | Import Script Text | Put a CSV, TXT or JSON translation back into the game scripts. |
