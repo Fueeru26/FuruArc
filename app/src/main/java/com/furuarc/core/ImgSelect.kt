@@ -316,13 +316,15 @@ object ImgAssets {
     fun dir(ctx: Context): File = File(ctx.filesDir, "imgedit/assets").also { it.mkdirs() }
     fun list(ctx: Context): List<File> = (dir(ctx).listFiles()?.filter { it.extension == "png" } ?: emptyList()).sortedByDescending { it.lastModified() }
 
-    fun import(ctx: Context, uri: Uri): Boolean = try {
-        val b = ImgStore.decode(ctx, uri, 1024) ?: return false
-        val f = File(dir(ctx), "a" + System.currentTimeMillis() + ".png")
-        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        b.recycle()
-        true
-    } catch (e: Throwable) { false }
+    fun import(ctx: Context, uri: Uri): Boolean {
+        return try {
+            val b = ImgStore.decode(ctx, uri, 1024) ?: return false
+            val f = File(dir(ctx), "a" + System.currentTimeMillis() + ".png")
+            f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            b.recycle()
+            true
+        } catch (e: Throwable) { false }
+    }
 
     fun delete(f: File) { try { f.delete() } catch (e: Exception) { } }
 
