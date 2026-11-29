@@ -151,18 +151,43 @@ object KrkrPatch {
      * Replaces sysscn/AfterInit.tjs (the original is kept as AfterInit_k2orig.tjs and run from here). Kirikiroid2 throws
      * "Not a function or invalid method/property type" inside resetSysArgRadioMenuParent (it indexes kag[] with a void menu name),
      * which stops the game at start. The helper only arranges Windows menu items, so an error in it is logged and skipped.
+     * WIN32Dialog.MB_YESNO / messageBox (voice index repair prompt etc.) come from a Windows plugin and are replaced by constants and a messageBox that answers Yes / OK.
      */
     private val AFTERINIT_WRAP = """// FuruArc: Kirikiroid2 fix. The original script is AfterInit_k2orig.tjs.
 (function () {
-	var orig = global.resetSysArgRadioMenuParent;
-	if (typeof orig == "Object") {
+	// 1) menu helper: TJS has no closures, so the original is kept in a global
+	global.FuruArcOrigReset = global.resetSysArgRadioMenuParent;
+	if (typeof global.FuruArcOrigReset == "Object") {
 		global.resetSysArgRadioMenuParent = function (*) {
 			try {
-				return (orig incontextof this)(*);
-			} catch (e) {
-				Debug.message("resetSysArgRadioMenuParent skipped: " + e.message);
+				return (global.FuruArcOrigReset incontextof this)(*);
+			} catch (ex) {
+				Debug.message("resetSysArgRadioMenuParent skipped: " + ex.message);
 			}
 		};
+	}
+	// 2) WIN32Dialog: its constants and messageBox come from a Windows plugin; give them a simple stand-in (Yes / OK)
+	if (typeof global.WIN32Dialog == "Object") {
+		var w = global.WIN32Dialog;
+		var cn = ["MB_OK", "MB_OKCANCEL", "MB_YESNOCANCEL", "MB_YESNO", "MB_ICONERROR", "MB_ICONQUESTION", "MB_ICONWARNING", "MB_ICONINFORMATION", "IDOK", "IDCANCEL", "IDYES", "IDNO"];
+		var cv = [0, 1, 3, 4, 16, 32, 48, 64, 1, 2, 6, 7];
+		for (var i = 0; i < cn.count; i++) {
+			try {
+				if (typeof w[cn[i]] == "undefined") w[cn[i]] = cv[i];
+			} catch (ex) {
+				Debug.message("WIN32Dialog." + cn[i] + " not set: " + ex.message);
+			}
+		}
+		try {
+			if (typeof w.messageBox == "undefined") {
+				w.messageBox = function (win, text, caption, type) {
+					Debug.message("WIN32Dialog.messageBox: " + text);
+					return ((type & 15) == 4 || (type & 15) == 3) ? 6 : 1;
+				};
+			}
+		} catch (ex) {
+			Debug.message("WIN32Dialog.messageBox not set: " + ex.message);
+		}
 	}
 })();
 Scripts.execStorage("AfterInit_k2orig.tjs");
