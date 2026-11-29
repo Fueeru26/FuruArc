@@ -106,6 +106,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                             when {
                                 k == null -> s.xorUnknown
                                 k == 0 -> s.xorNone
+                                k == 256 -> "Per-file (Adler-32)"
                                 else -> s.xorAuto(k)
                             },
                         ),

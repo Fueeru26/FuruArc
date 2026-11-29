@@ -102,7 +102,8 @@ object Xp3Format : ArchiveFormat {
     override fun extract(src: RandomSource, entry: Entry, out: OutputStream, opts: Options) {
         @Suppress("UNCHECKED_CAST")
         val segs = (entry.meta as XpMeta).segs
-        val xor = opts.xorKey
+        // 256 = per-file key: the low byte of the file's own Adler-32 (stored in the index), used by some games
+        val xor = opts.xorKey?.let { if (it == ADLER_KEY) (((entry.meta as XpMeta).adler?.toInt() ?: 0) and 0xff) else it }
         for (sg in segs) {
             if ((sg.flags and 7) == 1) {
                 if (sg.packedSize > Int.MAX_VALUE) throw IOException("Segmen XP3 terlalu besar")
@@ -115,6 +116,9 @@ object Xp3Format : ArchiveFormat {
             }
         }
     }
+
+    /** Value of [Options.xorKey] / [detectKey] meaning "per-file key = low byte of the entry's Adler-32". */
+    const val ADLER_KEY = 256
 
     // ---------- automatic XOR key detection ----------
 
@@ -163,6 +167,7 @@ object Xp3Format : ArchiveFormat {
 
     override fun detectKey(src: RandomSource, entries: List<Entry>): Int? {
         val votes = IntArray(256)
+        var adlerVotes = 0
         var total = 0
         for (e in entries) {
             if (total >= 40) break
@@ -181,11 +186,21 @@ object Xp3Format : ArchiveFormat {
                 }
             }
             if (ok) votes[k]++
+            // per-file key: every file is XOR-ed with the low byte of its own Adler-32
+            val ak = ((e.meta as? XpMeta)?.adler?.toInt() ?: continue) and 0xff
+            var aok = true
+            for (i in magic.indices) {
+                if (((head[i].toInt() xor ak) and 0xff) != (magic[i].toInt() and 0xff)) { aok = false; break }
+            }
+            if (aok) adlerVotes++
         }
         if (total == 0) return null
         var best = 0
         for (k in 1..255) if (votes[k] > votes[best]) best = k
-        return if (votes[best] > 0 && votes[best] * 5 >= total * 3) best else null
+        val constOk = votes[best] > 0 && votes[best] * 5 >= total * 3
+        // a plain archive has no per-file key either: the Adler byte only "matches" by chance (1 in 256 per file)
+        if (adlerVotes * 5 >= total * 3 && adlerVotes > votes[best] && adlerVotes > 2) return ADLER_KEY
+        return if (constOk) best else null
     }
 
     override val packOptions = listOf(

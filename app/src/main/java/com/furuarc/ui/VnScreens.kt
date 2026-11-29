@@ -126,6 +126,7 @@ fun EngineScreen(
     onVariantUnpack: (VnEngine) -> Unit = {},
     onVariantPack: (VnEngine) -> Unit = {},
     onKeyFinder: (String) -> Unit = {},
+    onKrkrPatch: () -> Unit = {},
 ) {
     val s = LocalStr.current
     val p = LocalPalette.current
@@ -169,6 +170,10 @@ fun EngineScreen(
         if (kfModule != null) {
             val ck = com.furuarc.i18n.checkStr(lang)
             MenuCard(AppIcons.LockOpen, ck.kfTitle, ck.kfSub) { onKeyFinder(kfModule) }
+        }
+        if (engine.id == "xp3") {
+            val kp = com.furuarc.i18n.krkrPatchStr(lang)
+            MenuCard(AppIcons.AutoFix, kp.title, kp.sub, onKrkrPatch)
         }
         if (tools.isNotEmpty()) {
             GroupTitle(ts.toolsHeader)

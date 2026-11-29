@@ -1,0 +1,226 @@
+package com.furuarc.core
+
+import com.furuarc.formats.Xp3Format
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.OutputStream
+import java.util.zip.Adler32
+
+/**
+ * Kirikiroid2 patch for classic KiriKiri (KiriKiri 2) games: every XP3 archive is rewritten as a plain archive
+ * (the per-file XOR key is removed), and the Windows-only signature check (sigcheck.dll in release.ks) is taken out.
+ *
+ * The key is detected with the Adler-32 checksum stored in the archive index, which is the checksum of the PLAIN data:
+ * the right mode is the one where the decrypted data matches it (no encryption, the low byte of the file's own Adler-32,
+ * or one constant byte).
+ */
+object KrkrPatch {
+    class ArchiveResult(
+        val name: String,
+        val files: Int,
+        /** "plain", "per-file", "xor:NN", "empty" or "?" */
+        val mode: String,
+        val patched: List<String>,
+        /** files whose decrypted data did not match the stored checksum */
+        val bad: Int,
+        val outSize: Long,
+        val error: String?,
+    ) {
+        val ok: Boolean get() = error == null && bad == 0
+    }
+
+    private class AdlerSink(private val out: OutputStream?) : OutputStream() {
+        val adler = Adler32()
+        var size = 0L
+        override fun write(b: Int) { adler.update(b); out?.write(b); size++ }
+        override fun write(b: ByteArray, off: Int, len: Int) { adler.update(b, off, len); out?.write(b, off, len); size += len }
+        override fun flush() { out?.flush() }
+        override fun close() { out?.close() }
+    }
+
+    private val MEDIA = setOf(
+        "ogg", "tlg", "png", "jpg", "jpeg", "bmp", "webp", "wav", "mp3", "mpg", "mpeg", "wmv", "avi", "mp4", "m4a", "flac", "gif", "ttf", "otf", "webm",
+    )
+    private val TEXT_EXT = setOf("ks", "tjs", "txt", "csv", "ini", "asd", "ma", "cf")
+
+    private fun adlerOf(b: ByteArray, key: Int): Long {
+        val a = Adler32()
+        if (key == 0) a.update(b, 0, b.size)
+        else {
+            val t = ByteArray(b.size) { (b[it].toInt() xor key).toByte() }
+            a.update(t, 0, t.size)
+        }
+        return a.value
+    }
+
+    private fun readRaw(src: RandomSource, e: Entry): ByteArray {
+        val bo = ByteArrayOutputStream(maxOf(16, e.size.toInt()))
+        Xp3Format.extract(src, e, bo, Options())
+        return bo.toByteArray()
+    }
+
+    /** null = not recognised, 0 = not encrypted, [Xp3Format.ADLER_KEY] = per-file key, 1..255 = one XOR byte for all files. */
+    fun detectMode(src: RandomSource, entries: List<Entry>): Int? {
+        var cand = entries.filter { it.size in 16..262144 && Xp3Format.expectedChecksum(it) != null }
+        // an archive of only big files: use the smallest few
+        if (cand.isEmpty()) cand = entries.filter { it.size in 16..(8L shl 20) && Xp3Format.expectedChecksum(it) != null }.sortedBy { it.size }.take(4)
+        if (cand.isEmpty()) return null
+        val step = maxOf(1, cand.size / 16)
+        val sample = cand.filterIndexed { i, _ -> i % step == 0 }.take(16)
+        var plain = 0
+        var adl = 0
+        val raws = ArrayList<Pair<ByteArray, Long>>()
+        for (e in sample) {
+            val stored = Xp3Format.expectedChecksum(e)!!
+            val raw = readRaw(src, e)
+            raws.add(Pair(raw, stored))
+            if (adlerOf(raw, 0) == stored) plain++
+            else {
+                val ak = (stored and 0xff).toInt()
+                if (ak != 0 && adlerOf(raw, ak) == stored) adl++
+            }
+        }
+        val n = sample.size
+        if (plain * 5 >= n * 3) return 0
+        if (adl * 5 >= n * 3) return Xp3Format.ADLER_KEY
+        // one constant byte for every file (try on the smallest files only)
+        val votes = IntArray(256)
+        val small = raws.filter { it.first.size <= 65536 }.sortedBy { it.first.size }.take(4)
+        for ((raw, stored) in small) for (k in 1..255) if (adlerOf(raw, k) == stored) votes[k]++
+        var best = 1
+        for (k in 2..255) if (votes[k] > votes[best]) best = k
+        if (small.isNotEmpty() && votes[best] * 5 >= small.size * 3) return best
+        return null
+    }
+
+    fun modeName(m: Int?): String = when (m) {
+        null -> "?"
+        0 -> "plain"
+        Xp3Format.ADLER_KEY -> "per-file"
+        else -> "xor:" + String.format("%02X", m)
+    }
+
+    // ---------- script patches ----------
+
+    private class Text(val s: String, val charset: java.nio.charset.Charset, val bom: ByteArray)
+
+    private fun decode(b: ByteArray): Text? {
+        fun starts(vararg v: Int) = b.size >= v.size && v.indices.all { (b[it].toInt() and 0xff) == v[it] }
+        return when {
+            starts(0xFF, 0xFE) -> Text(String(b, 2, b.size - 2, Charsets.UTF_16LE), Charsets.UTF_16LE, byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+            starts(0xFE, 0xFF) -> Text(String(b, 2, b.size - 2, Charsets.UTF_16BE), Charsets.UTF_16BE, byteArrayOf(0xFE.toByte(), 0xFF.toByte()))
+            starts(0xEF, 0xBB, 0xBF) -> Text(String(b, 3, b.size - 3, Charsets.UTF_8), Charsets.UTF_8, byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()))
+            b.size >= 4 && b[1].toInt() == 0 && b[3].toInt() == 0 -> Text(String(b, Charsets.UTF_16LE), Charsets.UTF_16LE, ByteArray(0))
+            else -> Text(String(b, Charsets.UTF_8), Charsets.UTF_8, ByteArray(0))
+        }
+    }
+
+    private const val RELEASE_KS =
+        "[eval exp=\"tf.debugsys = 'release'\"]\r\n\r\n[iscript]\r\n\r\nvar\tRELEASE\t\t= true;\r\n\r\n" +
+            "// FuruArc: the signature check (sigcheck.dll) was removed. Kirikiroid2 cannot load Windows plugins and the archives were rebuilt.\r\n\r\n" +
+            "[endscript]\r\n\r\n[return]\r\n"
+
+    /** release.ks that loads sigcheck.dll: replaced by a version without the check. null = nothing to change. */
+    fun patchReleaseKs(b: ByteArray): ByteArray? {
+        val t = decode(b) ?: return null
+        if (!t.s.contains("sigcheck.dll", ignoreCase = true)) return null
+        return t.bom + RELEASE_KS.toByteArray(t.charset)
+    }
+
+    private val DLL = Regex("""([A-Za-z0-9_\-]+)\.(dll|tpm)""", RegexOption.IGNORE_CASE)
+
+    /** Plugin files a script still asks for (commented lines are ignored). */
+    fun scanPlugins(b: ByteArray, into: MutableMap<String, Int>) {
+        val t = decode(b) ?: return
+        for (line in t.s.lineSequence()) {
+            val ln = line.trimStart()
+            if (ln.startsWith(";") || ln.startsWith("//")) continue
+            for (m in DLL.findAll(ln)) {
+                val n = m.value.lowercase()
+                into[n] = (into[n] ?: 0) + 1
+            }
+        }
+    }
+
+    // ---------- conversion ----------
+
+    /**
+     * Rewrites one archive as a plain one into [outFile]. [tmpDir] holds the decrypted files while the new archive is built.
+     * [plugins] collects the plugin files that scripts still ask for.
+     */
+    fun convert(
+        src: RandomSource,
+        name: String,
+        outFile: File,
+        tmpDir: File,
+        plugins: MutableMap<String, Int>,
+        progress: (done: Int, total: Int, file: String) -> Unit,
+        cancelled: () -> Boolean,
+    ): ArchiveResult {
+        tmpDir.deleteRecursively()
+        tmpDir.mkdirs()
+        try {
+            val entries = Xp3Format.list(src, Options())
+            if (entries.isEmpty()) {
+                // an empty archive is copied as it is
+                outFile.outputStream().use { o ->
+                    var pos = 0L
+                    while (pos < src.length) {
+                        val n = minOf(65536L, src.length - pos).toInt()
+                        o.write(src.readFully(pos, n)); pos += n
+                    }
+                }
+                return ArchiveResult(name, 0, "empty", emptyList(), 0, outFile.length(), null)
+            }
+            val mode = detectMode(src, entries)
+                ?: return ArchiveResult(name, entries.size, "?", emptyList(), 0, 0, "unknown encryption")
+            val key = if (mode == 0) null else mode
+            val patched = ArrayList<String>()
+            val orig = HashMap<String, Long>()
+            var bad = 0
+            val files = ArrayList<File>()
+            for ((i, e) in entries.withIndex()) {
+                if (cancelled()) throw java.util.concurrent.CancellationException()
+                progress(i, entries.size, e.name)
+                val f = File(tmpDir, "$i.bin")
+                val stored = Xp3Format.expectedChecksum(e)
+                val sink = AdlerSink(f.outputStream().buffered(1 shl 16))
+                sink.use { Xp3Format.extract(src, e, it, Options(xorKey = key)) }
+                if (stored != null && sink.adler.value != stored) bad++
+                val low = e.name.lowercase()
+                val ext = low.substringAfterLast('.', "")
+                var changed = false
+                if (ext in TEXT_EXT && f.length() <= 4L * 1024 * 1024) {
+                    var bytes = f.readBytes()
+                    if (low.substringAfterLast('/') == "release.ks") {
+                        patchReleaseKs(bytes)?.let { bytes = it; f.writeBytes(it); patched.add(e.name); changed = true }
+                    }
+                    if (ext == "ks" || ext == "tjs") scanPlugins(bytes, plugins)
+                }
+                if (!changed && stored != null) orig[e.name] = stored
+                files.add(f)
+            }
+            val mediaCount = entries.count { it.name.substringAfterLast('.', "").lowercase() in MEDIA }
+            val compress = mediaCount * 2 < entries.size
+            val inputs = entries.indices.map { i -> PackInput(entries[i].name, files[i].length()) { files[i].inputStream() } }
+            Xp3Format.pack(inputs, outFile, Options(compress = compress, extra = mapOf("level" to "6"))) { d, t, n -> progress(d, t, n) }
+
+            // read the new archive back and compare every file with the checksum of the original
+            var badOut = 0
+            FileSource(outFile).use { s2 ->
+                val back = Xp3Format.list(s2, Options())
+                if (back.size != entries.size) return ArchiveResult(name, entries.size, modeName(mode), patched, bad, outFile.length(), "entry count differs")
+                for (e in back) {
+                    if (cancelled()) throw java.util.concurrent.CancellationException()
+                    val sink = AdlerSink(null)
+                    Xp3Format.extract(s2, e, sink, Options())
+                    val want = orig[e.name] ?: Xp3Format.expectedChecksum(e)
+                    if (want == null || sink.adler.value != want) badOut++
+                }
+            }
+            return ArchiveResult(name, entries.size, modeName(mode), patched, bad + badOut, outFile.length(), null)
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+}

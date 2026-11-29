@@ -106,6 +106,7 @@ Bongkar, kemas dan terjemahkan visual novel di 24 engine (lihat [Engine yang did
 | Bongkar Arsip | Ekstrak seluruh arsip atau hanya file terpilih, satu atau banyak arsip sekaligus. |
 | Kemas Arsip | Buat arsip untuk engine terpilih dari sebuah folder. |
 | Lihat Isi Arsip | Telusuri dan cari isi arsip dengan pratinjau gambar dan teks. |
+| Patch Kirikiroid2 | Game Kirikiri klasik: tulis ulang setiap `.xp3` sebagai XP3 polos (Daftar Engine > Kirikiri). |
 | Pencari Kunci | Cari kunci enkripsi di folder game dan file yang memakainya; file kunci (key.toml) di folder juga dibaca dan dicocokkan. |
 | Ekspor Teks Skrip | Kumpulkan dialog dan pilihan ke satu file CSV, TXT, JSON atau JSON VNTP. |
 | Impor Teks Skrip | Masukkan kembali terjemahan CSV, TXT atau JSON ke skrip game. |
@@ -255,7 +256,7 @@ Untuk kemampuan tiap engine (arsip, kemas, teks skrip), lihat [docs/ENGINES_ID.m
 - Unity: hanya kontainer UnityFS (LZMA / LZ4). Bundle terenkripsi dan objek di dalam file serialized tidak diproses.
 - Tyrano Script: `app.asar` (Electron) dan paket yang menempel di dalam `.exe` belum didukung.
 - Ren'Py: layar (screen) dari `.rpyc` belum didekompilasi dan ditulis sebagai komentar.
-- Kirikiri: belum ada cipher per game, hanya XOR 1 byte opsional.
+- Kirikiri: XOR 1 byte opsional, atau kunci per file (byte rendah Adler-32 file itu sendiri) yang terdeteksi otomatis. Menu Patch Kirikiroid2 mengubah arsip game Kirikiri klasik menjadi XP3 polos (belum diuji di Kirikiroid2).
 
 ## Instalasi
 

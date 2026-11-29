@@ -80,7 +80,7 @@ import com.furuarc.ui.theme.LocalPalette
 
 enum class Screen {
     HOME, LIBRARY, SUPPORT, MORE, FILECHECK, INSPECT, INSPECT_FOLDER, INSPECT_COMPARE, INSPECT_DUP, INSPECT_FOLDERDIFF, INSPECT_HEX, INSPECT_FORMATTEST, INSPECT_TR, PROJECT_MENU, PROJECT_LIST, PROJECT, ABOUT, ABOUT_TROUBLE, ABOUT_HOW, ABOUT_QNA, ABOUT_SRC, ABOUT_DEV,
-    VN_TOOLS, VN_ENGINES, AUTO_SCRIPTS, KEYFINDER, IMAGEEDIT, TEXTEDIT, TEXTEDIT_PLAIN, TEXTEDIT_STRUCT, TEXTEDIT_BULK, FILETOOLS, NAMEOPT, FILECUT, FILESPLIT, FILEJOIN, FILERENAME, MEDIA, MEDIA_AUDIO, MEDIA_IMAGE, MEDIA_VIDEO, MEDIA_MIXED, MEDIA_TEXT, MEDIA_SPECIAL, ENGINE, UNPACK, PACK, SELECT, BROWSE, SETTINGS,
+    VN_TOOLS, VN_ENGINES, AUTO_SCRIPTS, KEYFINDER, KRKRPATCH, IMAGEEDIT, TEXTEDIT, TEXTEDIT_PLAIN, TEXTEDIT_STRUCT, TEXTEDIT_BULK, FILETOOLS, NAMEOPT, FILECUT, FILESPLIT, FILEJOIN, FILERENAME, MEDIA, MEDIA_AUDIO, MEDIA_IMAGE, MEDIA_VIDEO, MEDIA_MIXED, MEDIA_TEXT, MEDIA_SPECIAL, ENGINE, UNPACK, PACK, SELECT, BROWSE, SETTINGS,
     GAME, GAME_AUDIO, GAME_IMAGE, GAME_VIDEO, GAME_TEXT,
     MPLAYER, MPLAYER_IMAGE, MPLAYER_AUDIO, MPLAYER_VIDEO, MPLAYER_SETTINGS,
     RPGM_TOOLS, PLUGIN_MENU, PLUGIN_SCAN, PLUGIN_EDIT, PLUGIN_CHECK, PLUGIN_DIFF, RPGM_ASSETS, RPGM_TR_MENU, RPGM_CHEAT_MENU, ASSET_JOB, TR_JOB, SAVE_JOB, VALUE_JOB, TR_EDIT_JOB, TOOL_JOB,
@@ -244,6 +244,7 @@ fun App(vm: MainViewModel) {
             }
             Screen.INSPECT_FOLDER -> { FolderJobs.clear(); if (com.furuarc.core.Projects.active != null) { com.furuarc.core.Projects.autoMark(false); screen = Screen.PROJECT } else screen = Screen.FILECHECK }
             Screen.KEYFINDER -> { KeyFinderJobs.clear(); screen = kfFrom }
+            Screen.KRKRPATCH -> { KrkrPatchJobs.clear(); screen = Screen.ENGINE }
             Screen.GAME -> { GameSession.close(); GamePlayer.stop(); screen = Screen.LIBRARY }
             Screen.GAME_AUDIO, Screen.GAME_IMAGE, Screen.GAME_VIDEO, Screen.GAME_TEXT -> { GamePlayer.stop(); screen = Screen.GAME }
             Screen.VN_TOOLS, Screen.RPGM_TOOLS -> screen = Screen.SUPPORT
@@ -618,6 +619,7 @@ fun App(vm: MainViewModel) {
                     onBack = { screen = Screen.SUPPORT },
                 )
                 Screen.KEYFINDER -> KeyFinderScreen(kfEngine) { KeyFinderJobs.clear(); screen = kfFrom }
+                Screen.KRKRPATCH -> com.furuarc.ui.KrkrPatchScreen { KrkrPatchJobs.clear(); screen = Screen.ENGINE }
                 Screen.VN_ENGINES -> VnEngineListScreen(
                     onEngine = { e -> engineId = e.id; screen = Screen.ENGINE },
                     onBack = { screen = Screen.VN_TOOLS },
@@ -629,6 +631,7 @@ fun App(vm: MainViewModel) {
                 Screen.ENGINE -> EngineScreen(
                     engine = engine.parent?.let { vnEngine(it) } ?: engine,
                     onKeyFinder = { m -> kfEngine = m; kfFrom = Screen.ENGINE; screen = Screen.KEYFINDER },
+                    onKrkrPatch = { KrkrPatchJobs.clear(); screen = Screen.KRKRPATCH },
                     onVariantUnpack = { v -> engineId = v.id; enter(1, Screen.UNPACK, v.id) },
                     onVariantPack = { v -> engineId = v.id; enter(2, Screen.PACK, v.id) },
                     onUnpack = {
