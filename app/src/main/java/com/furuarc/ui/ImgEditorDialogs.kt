@@ -15,7 +15,7 @@ import com.furuarc.core.Doc
 import com.furuarc.core.ImgExport
 import com.furuarc.core.ImgStore
 import com.furuarc.core.TextSpec
-import com.furuarc.i18n.ImageEditStr
+import com.furuarc.i18n.*
 import com.furuarc.ui.theme.LocalPalette
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -236,4 +236,39 @@ internal fun NewProjectDialog(e: ImageEditStr, onDismiss: () -> Unit, onCreate: 
         }
     }
     if (picking) IColorDialog(if (bg == 0) 0xFFFFFFFF.toInt() else bg, e, { picking = false }) { c -> bg = c; picking = false }
+}
+
+// ---------------------------------------------------------------- collage
+
+@Composable
+internal fun CollageDialog(e: ImageEditStr, onDismiss: () -> Unit, onDone: (Doc?) -> Unit) {
+    val ctx = LocalContext.current
+    var template by remember { mutableStateOf(0) }
+    var spacing by remember { mutableStateOf(0.3f) }
+    var bg by remember { mutableStateOf(0xFFFFFFFF.toInt()) }
+    var colorDlg by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { us ->
+        if (us.isNotEmpty()) {
+            busy = true
+            val d = try { com.furuarc.core.ImgCollage.build(ctx, us, template, spacing, bg, e.collage, e.layerCollage) } catch (x: OutOfMemoryError) { null }
+            busy = false
+            if (d == null) android.widget.Toast.makeText(ctx, e.loadFail, android.widget.Toast.LENGTH_SHORT).show()
+            else { ImgStore.save(ctx, d); onDone(d) }
+        }
+    }
+    AppDialog(e.collageTitle, onDismiss, buttons = {
+        DlgBtn(e.cancel, false, onClick = onDismiss)
+        DlgBtn(e.collagePick, true, enabled = !busy) { pick.launch(arrayOf("image/*")) }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                e.collageTemplates.forEachIndexed { i, n -> IChip(n, template == i) { template = i } }
+            }
+            ISlider(e.collageSpacing, spacing * 100f, 0f, 100f, { spacing = it / 100f }, suffix = "%")
+            IColorRow(bg, { bg = it }, { colorDlg = true })
+            Text(e.collageNeed, color = LocalPalette.current.muted, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+    }
+    if (colorDlg) IColorDialog(bg, e, { colorDlg = false }) { bg = it; colorDlg = false }
 }

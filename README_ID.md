@@ -160,7 +160,13 @@ Alat Pendukung > Editor Gambar (di antara Editor File Teks dan Media Player) ada
 - **Lapisan**: lapisan gambar, lukis, teks, bentuk, dan warna dengan tampil/sembunyi, kunci, ganti nama, opasitas, mode campur, duplikat, urutan, gabung ke bawah, dan ratakan.
 - **Pilih** (pindah, skala, dan rotasi dengan titik sudut, rata), **Gambar** (kuas, pensil, marker, stabilo, kuas lembut, kuas keras, airbrush, penghapus, pipet), **Teks** (font termasuk dari file, garis tepi, bayangan, latar), **Bentuk** (persegi, persegi tumpul, elips, garis, panah, poligon), **Crop** (rasio preset), dan Lainnya: putar, balik, luruskan, skala atau ubah ukuran kanvas, latar, riwayat.
 - Urungkan dan ulangi dengan daftar riwayat (dibatasi memori). Ekspor ke PNG, JPG, atau WebP dengan kualitas, lebar hasil, dan latar transparan.
-- Direncanakan di tahap berikutnya: kamera dan kolase, adjustment, filter, seleksi, mask, curves, dan ekspor proyek.
+- **Atur dan Efek**: non-destruktif per lapisan gambar atau lukis. Atur berisi kecerahan, kontras, eksposur, sorotan, bayangan, pudar, saturasi, vibrance, suhu warna, tint, hue, ketajaman, kejernihan, vinyet, level, kurva (RGB dan per kanal), HSL, dan keseimbangan warna. Efek berisi 18 filter (Dasar, Potret, Film, Artistik, Blur, Detail) dengan intensitas dan preset sendiri. Tahan Sebelum / Sesudah untuk membandingkan; Reset menghapus efek lapisan.
+- **Seleksi**: persegi, elips, lasso (baru, tambah, kurangi), balik, perluas, kecilkan, haluskan tepi, salin, potong, tempel, isi, hapus isi, dan seleksi jadi mask. Kuas hanya melukis di dalam seleksi.
+- **Aset**: stiker emoji, bingkai, pola dan tekstur, lapisan gradasi, gambar impor sendiri, dan favorit.
+- **Lapisan**: grup, mask lapisan (bisa dilukis), clipping mask, kunci transparansi, pilih banyak dengan rata, sebar, dan grup.
+- **Kuas tambahan**: kapur, arang, cat air, semprot, dan kuas retouch (blur, pixelate, dodge, burn, smudge, clone, healing, mata merah); tekanan stylus.
+- **Tambahan di Beranda**: kamera, kolase, impor / ekspor proyek (.zip). Di editor: Bagikan, dan pengaturan (grid, snap, tekanan, format ekspor bawaan, cache, lisensi).
+- Tidak termasuk: koreksi perspektif.
 
 ### Buat Proyek
 

@@ -4,19 +4,32 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
+import android.graphics.Path
+import android.graphics.RectF
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import com.furuarc.core.BrushSpec
 import com.furuarc.core.Brushes
 import com.furuarc.core.Doc
+import com.furuarc.core.Fx
+import com.furuarc.core.FxCache
+import com.furuarc.core.ImgAssets
+import com.furuarc.core.ImgClip
+import com.furuarc.core.ImgSelOps
+import com.furuarc.core.MaskStroker
+import com.furuarc.core.PixelStroker
+import com.furuarc.core.Sel
+import com.furuarc.core.ImgExport
 import com.furuarc.core.ImgRender
 import com.furuarc.core.ImgStore
 import com.furuarc.core.LKind
 import com.furuarc.core.Layer
 import com.furuarc.core.Stroker
 import com.furuarc.i18n.ImageEditStr
+import com.furuarc.i18n.*
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -24,7 +37,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-internal enum class ETool { SELECT, DRAW, TEXT, SHAPE, CROP, PIPET }
+internal enum class ETool { SELECT, DRAW, TEXT, SHAPE, CROP, PIPET, ADJUST, FILTER, SELECTION, ASSETS }
 
 /** The document that is open in the editor (null = the home page of the Image Editor is shown). */
 object ImgSession {
@@ -87,6 +100,42 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
     var cB by mutableStateOf(0f)
     var cropRatio by mutableStateOf(0)
 
+    // ----- selection, masks, retouch, effects
+    var sel by mutableStateOf<Sel?>(null)
+    /** 0 rectangle, 1 ellipse, 2 lasso */
+    var selShape by mutableStateOf(0)
+    /** 0 replace, 1 add, 2 subtract */
+    var selMode by mutableStateOf(0)
+    var selDrag by mutableStateOf(0)
+    var selA by mutableStateOf(Offset.Zero)
+    var selB by mutableStateOf(Offset.Zero)
+    private val lasso = ArrayList<Offset>()
+    var multiMode by mutableStateOf(false)
+    val multi = mutableStateListOf<Long>()
+    var maskEdit by mutableStateOf(false)
+    var maskReveal by mutableStateOf(true)
+    var cloneSet by mutableStateOf(false)
+    var cloneSrc by mutableStateOf<Offset?>(null)
+    private var cloneHas = false
+    val cloneOff = FloatArray(2)
+    var pxStroker: PixelStroker? = null
+    private var maskStroker: MaskStroker? = null
+    /** stylus pressure as reported by the touch screen (1 when a finger is used) */
+    var pressure = 1f
+    var stylus = false
+    var usePressure by mutableStateOf(true)
+    var compare by mutableStateOf(false)
+    var adjTab by mutableStateOf(0)
+    var fxGroup by mutableStateOf(0)
+    var assetTab by mutableStateOf(0)
+    var emojiCat by mutableStateOf(0)
+    var assetRev by mutableStateOf(0)
+    var settingsDlg by mutableStateOf(false)
+    var presetDlg by mutableStateOf(false)
+    var presetRev by mutableStateOf(0)
+    var growPx by mutableStateOf(8f)
+    var featherPx by mutableStateOf(12f)
+
     init {
         val pr = ImgStore.prefs(ctx)
         brush.type = pr.getInt("b_type", Brushes.BRUSH)
@@ -96,12 +145,17 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
         brush.smooth = pr.getFloat("b_smooth", brush.smooth); brush.color = pr.getInt("b_color", brush.color)
         snap = pr.getBoolean("snap", true)
         showGrid = pr.getBoolean("grid", false)
+        usePressure = pr.getBoolean("pressure", true)
+        FxCache.side = 1536
+        FxCache.onReady = { doc.rev++ }
     }
+
+    fun dispose() { FxCache.onReady = null; ImgRender.noFx = false; ImgRender.full = false }
 
     fun savePrefs() {
         ImgStore.prefs(ctx).edit().putInt("b_type", brush.type).putFloat("b_size", brush.size).putFloat("b_op", brush.opacity)
             .putFloat("b_flow", brush.flow).putFloat("b_hard", brush.hardness).putFloat("b_smooth", brush.smooth).putInt("b_color", brush.color)
-            .putBoolean("snap", snap).putBoolean("grid", showGrid).apply()
+            .putBoolean("snap", snap).putBoolean("grid", showGrid).putBoolean("pressure", usePressure).apply()
     }
 
     fun toast(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_SHORT).show()
@@ -142,6 +196,7 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
     fun pick(t: ETool) {
         if (t == tool) return
         if (tool == ETool.DRAW) savePrefs()
+        if (t != ETool.DRAW && t != ETool.PIPET) { maskEdit = false; cloneSet = false }
         if (t == ETool.PIPET) prevTool = tool
         tool = t
         sheet = 0
@@ -184,6 +239,7 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
             ETool.DRAW -> drawDown(sx, sy)
             ETool.PIPET -> pipetAt(sx, sy)
             ETool.CROP -> cropDown(sx, sy)
+            ETool.SELECTION -> selToolDown(sx, sy)
             else -> selDown(sx, sy)
         }
     }
@@ -194,6 +250,7 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
             ETool.DRAW -> drawMove(sx, sy)
             ETool.PIPET -> pipetAt(sx, sy)
             ETool.CROP -> cropMove(sx, sy)
+            ETool.SELECTION -> selToolMove(sx, sy)
             else -> selMove(sx, sy)
         }
     }
@@ -203,6 +260,7 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
             ETool.DRAW -> drawUp()
             ETool.PIPET -> { tool = prevTool }
             ETool.CROP -> cropCode = 0
+            ETool.SELECTION -> selToolUp()
             else -> selUp()
         }
         cursor = null
@@ -211,6 +269,9 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
     /** A second finger came down: the stroke or drag in progress is dropped. */
     fun cancel() {
         stroker?.release(); stroker = null
+        pxStroker?.release(); pxStroker = null
+        maskStroker?.let { it.cancel() }; maskStroker = null
+        selDrag = 0
         val l = dragLayer
         if (l != null && moved) {
             // put the layer back where it was
@@ -235,10 +296,10 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
             return
         }
         var target: Layer? = null
-        if (act != null && act.visible && ImgRender.hit(act, doc, d.x, d.y)) target = act
+        if (act != null && doc.effVisible(act) && ImgRender.hit(act, doc, d.x, d.y)) target = act
         else for (i in doc.layers.indices.reversed()) {
             val l = doc.layers[i]
-            if (l.visible && ImgRender.hit(l, doc, d.x, d.y)) { target = l; break }
+            if (doc.effVisible(l) && ImgRender.hit(l, doc, d.x, d.y)) { target = l; break }
         }
         if (target == null) { dragLayer = null; mode = 0; return }
         wasActive = target.id == doc.activeId
@@ -298,9 +359,49 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
     }
 
     // ----- drawing -----
+    private fun pr(): Float = if (usePressure && stylus) pressure.coerceIn(0.05f, 1f) else 1f
+
+    /** The selection mask when it still fits the canvas. */
+    fun activeSel(): Sel? {
+        val s = sel ?: return null
+        if (s.w != doc.w || s.h != doc.h) { s.clear(); sel = null; return null }
+        return if (s.active) s else null
+    }
+
     private fun drawDown(sx: Float, sy: Float) {
         val d = toDoc(sx, sy)
+        val bt = brush.type
+        if (cloneSet && (bt == Brushes.CLONE || bt == Brushes.HEAL)) {
+            cloneSrc = d; cloneHas = false; cloneSet = false; strokeTick++
+            return
+        }
         var l = doc.active()
+        if (maskEdit) {
+            if (l == null || !l.hasBitmap || l.mask == null) return
+            if (l.locked) { toast(e.lockedLayer); return }
+            val reveal = if (bt == Brushes.ERASER) false else maskReveal
+            val m = MaskStroker(l, doc, brush, reveal)
+            m.begin(d.x, d.y)
+            maskStroker = m
+            doc.touch()
+            return
+        }
+        if (Brushes.isPixel(bt)) {
+            if (l == null || !l.hasBitmap) { toast(e.retouchNeed); return }
+            if (l.locked) { toast(e.lockedLayer); return }
+            if (bt == Brushes.CLONE || bt == Brushes.HEAL) {
+                val src = cloneSrc
+                if (src == null) { toast(e.sourceSet); return }
+                if (!brush.aligned || !cloneHas) { cloneOff[0] = src.x - d.x; cloneOff[1] = src.y - d.y; cloneHas = true }
+            }
+            try {
+                val s = PixelStroker(l, doc, brush, activeSel()?.mask, cloneOff)
+                s.begin(d.x, d.y, pr())
+                pxStroker = s
+                strokeTick++
+            } catch (x: OutOfMemoryError) { toast(e.noMemory) }
+            return
+        }
         if (l != null && l.hasBitmap && l.locked) { toast(e.lockedLayer); return }
         if (l == null || !l.hasBitmap) {
             if (l != null && l.locked) { toast(e.lockedLayer); return }
@@ -309,21 +410,33 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
         val lay = l ?: return
         if (!lay.visible) { lay.visible = true; doc.touch() }
         try {
-            val s = Stroker(lay, doc, brush)
-            s.begin(d.x, d.y)
+            val s = Stroker(lay, doc, brush, activeSel()?.mask)
+            s.begin(d.x, d.y, pr())
             stroker = s
             strokeTick++
         } catch (x: OutOfMemoryError) { toast(e.noMemory) }
     }
 
     private fun drawMove(sx: Float, sy: Float) {
-        val s = stroker ?: return
         val d = toDoc(sx, sy)
-        s.move(d.x, d.y)
+        maskStroker?.let { it.move(d.x, d.y); doc.rev++; return }
+        pxStroker?.let { it.move(d.x, d.y, pr()); strokeTick++; return }
+        val s = stroker ?: return
+        s.move(d.x, d.y, pr())
         strokeTick++
     }
 
     private fun drawUp() {
+        if (maskStroker != null) { maskStroker = null; doc.commit(e.stepNames["mask"] ?: "mask"); return }
+        val px = pxStroker
+        if (px != null) {
+            pxStroker = null
+            val l = doc.active()
+            if (l == null) { px.release(); return }
+            try { l.bmp = px.finish(); doc.commit(e.stepNames["retouch"] ?: "retouch") } catch (x: OutOfMemoryError) { px.release(); toast(e.noMemory) }
+            strokeTick++
+            return
+        }
         val s = stroker ?: return
         stroker = null
         val l = doc.active()
@@ -334,6 +447,296 @@ internal class EdState(val doc: Doc, val ctx: Context, val e: ImageEditStr, val 
             doc.commit(if (s.erase) (e.stepNames["erase"] ?: "-") else (e.stepNames["brush"] ?: "*"))
         } catch (x: OutOfMemoryError) { s.release(); toast(e.noMemory) }
         strokeTick++
+    }
+
+    // ----- selection tool -----
+    private fun selToolDown(sx: Float, sy: Float) {
+        val d = toDoc(sx, sy)
+        selA = d; selB = d; lasso.clear(); lasso.add(d); selDrag = 1
+    }
+
+    private fun selToolMove(sx: Float, sy: Float) {
+        if (selDrag == 0) return
+        val d = toDoc(sx, sy)
+        selB = d
+        if (selShape == 2) { val last = lasso.last(); if (hypot(d.x - last.x, d.y - last.y) * scale > 3f * density) lasso.add(d) }
+        strokeTick++
+    }
+
+    /** Path of the shape being dragged (document coordinates), or null. */
+    fun selPreview(): Path? {
+        if (selDrag == 0) return null
+        val p = Path()
+        when (selShape) {
+            0 -> p.addRect(min(selA.x, selB.x), min(selA.y, selB.y), max(selA.x, selB.x), max(selA.y, selB.y), Path.Direction.CW)
+            1 -> p.addOval(RectF(min(selA.x, selB.x), min(selA.y, selB.y), max(selA.x, selB.x), max(selA.y, selB.y)), Path.Direction.CW)
+            else -> { if (lasso.size < 2) return null; p.moveTo(lasso[0].x, lasso[0].y); for (i in 1 until lasso.size) p.lineTo(lasso[i].x, lasso[i].y); p.close() }
+        }
+        return p
+    }
+
+    private fun selToolUp() {
+        if (selDrag == 0) return
+        val path = selPreview()
+        val tiny = hypot(selB.x - selA.x, selB.y - selA.y) * scale < 6f * density
+        selDrag = 0
+        if (selShape != 2 && tiny) { if (selMode == 0) selNone(); return }
+        if (path == null) { if (selMode == 0) selNone(); return }
+        safe {
+            val s = activeSel() ?: Sel(doc.w, doc.h).also { sel = it }
+            s.apply(path, selMode)
+            if (!s.active) sel = null
+        }
+        strokeTick++
+    }
+
+    fun selAll() { safe { val s = Sel(doc.w, doc.h); s.all(); sel = s } }
+    fun selNone() { sel?.clear(); sel = null }
+    fun selInvert() { safe { val s = activeSel(); if (s == null) { selAll(); return@safe }; s.invert(); if (!s.active) sel = null } }
+    fun selGrow(px: Int) { safe { val s = activeSel() ?: run { toast(e.noSelection); return@safe }; s.grow(px); if (!s.active) sel = null } }
+    fun selFeather(px: Int) { safe { val s = activeSel() ?: run { toast(e.noSelection); return@safe }; s.feather(px) } }
+
+    private fun bitmapLayerOrToast(): Layer? {
+        val l = doc.active()
+        if (l == null || !l.hasBitmap) { toast(e.selNeedBitmap); return null }
+        if (l.locked) { toast(e.lockedLayer); return null }
+        return l
+    }
+
+    fun selCopy() {
+        val l = doc.active() ?: run { toast(e.selNeedBitmap); return }
+        safe { if (ImgSelOps.copy(doc, activeSel(), l)) toast(e.copyL + " ✓") else toast(e.noSelection) }
+    }
+
+    fun selCut() {
+        val l = bitmapLayerOrToast() ?: return
+        safe {
+            if (ImgSelOps.copy(doc, activeSel(), l)) { ImgSelOps.erase(doc, activeSel(), l); doc.commit(e.stepNames["edit"] ?: "~") } else toast(e.noSelection)
+        }
+    }
+
+    fun selPaste() {
+        if (!ImgClip.has) { toast(e.clipEmpty); return }
+        step("paste") { ImgSelOps.paste(doc, e.layerPasted) }
+        tool = ETool.SELECT
+    }
+
+    fun selFill() {
+        val l = bitmapLayerOrToast() ?: return
+        step("fillsel") { ImgSelOps.fill(doc, activeSel(), l, brush.color) }
+    }
+
+    fun selDelete() {
+        val l = bitmapLayerOrToast() ?: return
+        step("edit") { ImgSelOps.erase(doc, activeSel(), l) }
+    }
+
+    fun selToMask() {
+        val l = bitmapLayerOrToast() ?: return
+        val s = activeSel() ?: run { toast(e.noSelection); return }
+        step("mask") { ImgSelOps.toMask(doc, s, l) }
+    }
+
+    // ----- masks, clipping, groups -----
+    fun addMask(l: Layer) {
+        val b = l.bmp ?: return
+        step("mask") {
+            val m = android.graphics.Bitmap.createBitmap(b.width, b.height, android.graphics.Bitmap.Config.ALPHA_8)
+            android.graphics.Canvas(m).drawColor(0xFF000000.toInt())
+            l.mask = m; l.maskOn = true
+        }
+    }
+
+    fun deleteMask(l: Layer) { maskEdit = false; step("mask") { l.mask = null } }
+
+    // ----- effects (adjustments and filters) -----
+    fun fxLayer(): Layer? { val l = doc.active(); return if (l != null && l.hasBitmap) l else null }
+
+    /** Changes the effects of the active bitmap layer; [live] = the user is still dragging (quick, small preview). */
+    fun fxEdit(live: Boolean, block: (Fx) -> Unit) {
+        val l = fxLayer() ?: return
+        if (l.locked) { toast(e.lockedLayer); return }
+        val f = l.fx ?: Fx().also { l.fx = it }
+        block(f)
+        FxCache.side = if (live) 720 else 1536
+        doc.rev++
+    }
+
+    fun fxCommit() {
+        val l = fxLayer() ?: return
+        FxCache.side = 1536
+        if (l.fx?.isIdentity == true) l.fx = null
+        doc.commit(e.stepNames[if (tool == ETool.FILTER) "filter" else "adjust"] ?: "fx")
+    }
+
+    fun fxReset(all: Boolean) {
+        val l = fxLayer() ?: return
+        val f = l.fx
+        if (f == null) return
+        if (all || tool == ETool.ADJUST) {
+            val keepFilter = f.filter; val keepInt = f.intensity
+            val n = Fx()
+            if (!all) { n.filter = keepFilter; n.intensity = keepInt }
+            l.fx = if (n.isIdentity) null else n
+        } else { f.filter = 0; f.intensity = 1f; if (f.isIdentity) l.fx = null }
+        doc.commit(e.stepNames["adjust"] ?: "fx")
+    }
+
+    fun holdCompare(on: Boolean) { compare = on; ImgRender.noFx = on; doc.rev++ }
+
+    private fun presetStore() = ImgStore.prefs(ctx)
+    fun presetNames(): List<String> {
+        val o = try { org.json.JSONObject(presetStore().getString("fx_presets", "{}") ?: "{}") } catch (x: Exception) { org.json.JSONObject() }
+        val out = ArrayList<String>()
+        val it = o.keys()
+        while (it.hasNext()) out.add(it.next())
+        return out.sorted()
+    }
+
+    fun savePreset(name: String) {
+        val l = fxLayer() ?: return
+        val f = l.fx ?: return
+        val o = try { org.json.JSONObject(presetStore().getString("fx_presets", "{}") ?: "{}") } catch (x: Exception) { org.json.JSONObject() }
+        o.put(name, f.toJson())
+        presetStore().edit().putString("fx_presets", o.toString()).apply()
+        presetRev++
+    }
+
+    fun applyPreset(name: String) {
+        val o = try { org.json.JSONObject(presetStore().getString("fx_presets", "{}") ?: "{}") } catch (x: Exception) { return }
+        val j = o.optJSONObject(name) ?: return
+        val l = fxLayer() ?: return
+        if (l.locked) { toast(e.lockedLayer); return }
+        l.fx = Fx.fromJson(j)
+        doc.commit(e.stepNames["filter"] ?: "fx")
+    }
+
+    fun deletePreset(name: String) {
+        val o = try { org.json.JSONObject(presetStore().getString("fx_presets", "{}") ?: "{}") } catch (x: Exception) { return }
+        o.remove(name)
+        presetStore().edit().putString("fx_presets", o.toString()).apply()
+        presetRev++
+    }
+
+    // ----- assets -----
+    fun addEmoji(emoji: String) {
+        step("asset") {
+            val l = doc.addText(emoji)
+            val t = l.text!!
+            t.text = emoji
+            t.size = min(doc.w, doc.h) * 0.25f
+            t.boxW = t.size * 2f
+            t.align = 1
+            l.name = emoji
+        }
+        tool = ETool.SELECT
+    }
+
+    private fun frameLayer(inset: Float, sw: Float, kind: Int, name: String): Layer {
+        val l = doc.addShape(kind, name)
+        val s = l.shape!!
+        s.fillOn = false; s.stroke = brush.color or 0xFF000000.toInt(); s.strokeW = sw
+        s.w = doc.w - inset * 2f; s.h = doc.h - inset * 2f
+        if (kind == 2) { s.w = doc.w * 0.94f; s.h = doc.h * 0.94f }
+        if (kind == 5) { val side = min(doc.w, doc.h) * 0.92f; s.w = side; s.h = side; s.sides = 6 }
+        l.cx = doc.w / 2f; l.cy = doc.h / 2f
+        return l
+    }
+
+    fun addFrame(i: Int) {
+        val m = min(doc.w, doc.h).toFloat()
+        step("asset") {
+            when (i) {
+                0 -> frameLayer(0f, m * 0.03f, 0, e.layerFrame)
+                1 -> { val fl = frameLayer(0f, m * 0.03f, 1, e.layerFrame); fl.shape!!.radius = m * 0.08f }
+                2 -> frameLayer(0f, m * 0.09f, 0, e.layerFrame)
+                3 -> frameLayer(0f, m * 0.03f, 2, e.layerFrame)
+                4 -> frameLayer(0f, m * 0.03f, 5, e.layerFrame)
+                else -> {
+                    val a = frameLayer(0f, m * 0.025f, 0, e.layerFrame)
+                    val b = frameLayer(m * 0.05f, m * 0.012f, 0, e.layerFrame)
+                    doc.groupLayers(listOf(a.id, b.id), e.layerFrame)
+                }
+            }
+        }
+        tool = ETool.SELECT
+    }
+
+    fun addPattern(i: Int) {
+        step("asset") {
+            val b = ImgAssets.pattern(i, brush.color or 0xFF000000.toInt(), 1024)
+            val l = doc.addBitmap(LKind.IMAGE, b, e.patternNames.getOrElse(i) { e.layerPattern })
+            val f = max(doc.w, doc.h) / 1024f
+            l.sx = f; l.sy = f
+            if (i >= 6) l.blend = 3
+        }
+        tool = ETool.SELECT
+    }
+
+    fun addGradientLayer(i: Int) {
+        val g = ImgAssets.GRADIENTS[i.coerceIn(0, ImgAssets.GRADIENTS.size - 1)]
+        step("gradient") { doc.addGradient(e.layerGradient, g.first, g.second) }
+        tool = ETool.SELECT
+    }
+
+    fun addUserAsset(f: java.io.File) {
+        safe {
+            val o = android.graphics.BitmapFactory.Options().also { it.inMutable = true; it.inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }
+            val b = android.graphics.BitmapFactory.decodeFile(f.path, o)
+            if (b == null) { toast(e.loadFail); return@safe }
+            doc.addBitmap(LKind.IMAGE, b, e.layerSticker)
+            doc.commit(e.stepNames["asset"] ?: "+")
+            tool = ETool.SELECT
+        }
+    }
+
+    // ----- multi-select -----
+    fun toggleMulti(id: Long) { if (multi.contains(id)) multi.remove(id) else multi.add(id) }
+
+    private fun boxOf(l: Layer): FloatArray {
+        val c = ImgRender.corners(l, doc)
+        return floatArrayOf(min(min(c[0], c[2]), min(c[4], c[6])), min(min(c[1], c[3]), min(c[5], c[7])), max(max(c[0], c[2]), max(c[4], c[6])), max(max(c[1], c[3]), max(c[5], c[7])))
+    }
+
+    private fun multiLayers() = doc.layers.filter { it.id in multi && it.kind != LKind.GROUP && it.kind != LKind.FILL && !it.locked }
+
+    fun alignMulti(h: Int, v: Int) {
+        val ls = multiLayers()
+        if (ls.size < 2) return
+        val bx = ls.map { boxOf(it) }
+        val u = floatArrayOf(bx.minOf { it[0] }, bx.minOf { it[1] }, bx.maxOf { it[2] }, bx.maxOf { it[3] })
+        step("align") {
+            ls.forEachIndexed { i, l ->
+                val b = bx[i]
+                when (h) { 0 -> l.cx += u[0] - b[0]; 1 -> l.cx += (u[0] + u[2]) / 2f - (b[0] + b[2]) / 2f; 2 -> l.cx += u[2] - b[2] }
+                when (v) { 0 -> l.cy += u[1] - b[1]; 1 -> l.cy += (u[1] + u[3]) / 2f - (b[1] + b[3]) / 2f; 2 -> l.cy += u[3] - b[3] }
+            }
+        }
+    }
+
+    fun distribute(horizontal: Boolean) {
+        val ls = multiLayers()
+        if (ls.size < 3) return
+        val pairs = ls.map { it to boxOf(it) }.sortedBy { if (horizontal) it.second[0] else it.second[1] }
+        val i0 = if (horizontal) 0 else 1; val i1 = i0 + 2
+        val total = pairs.last().second[i1] - pairs.first().second[i0]
+        val used = pairs.sumOf { (it.second[i1] - it.second[i0]).toDouble() }.toFloat()
+        val gap = (total - used) / (pairs.size - 1)
+        step("align") {
+            var pos = pairs.first().second[i0]
+            for ((l, b) in pairs) {
+                val d = pos - b[i0]
+                if (horizontal) l.cx += d else l.cy += d
+                pos += (b[i1] - b[i0]) + gap
+            }
+        }
+    }
+
+    fun groupMulti() {
+        if (multi.size < 1) return
+        val ids = multi.toList()
+        step("group") { doc.groupLayers(ids, e.layerGroup) }
+        multi.clear(); multiMode = false
     }
 
     // ----- eyedropper -----

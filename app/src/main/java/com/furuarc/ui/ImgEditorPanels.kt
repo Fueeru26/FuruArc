@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.furuarc.core.Brushes
+import com.furuarc.i18n.*
 import com.furuarc.core.ImgRender
 import com.furuarc.core.LKind
 import com.furuarc.core.Layer
@@ -48,7 +49,22 @@ internal fun DrawPanel(st: EdState) {
             ISlider(e.flow, b.flow * 100f, 1f, 100f, { b.flow = it / 100f; st.brushChanged() }, { st.savePrefs() }, suffix = "%")
             ISlider(e.smooth, b.smooth * 100f, 0f, 100f, { b.smooth = it / 100f; st.brushChanged() }, { st.savePrefs() }, suffix = "%")
         }
-        if (b.type != Brushes.ERASER) IColorRow(b.color, { b.color = it; st.brushChanged(); st.savePrefs() }, { st.colorDlg = 1 }, { st.pick(ETool.PIPET) })
+        if (st.maskEdit) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                IChip(e.maskReveal, st.maskReveal) { st.maskReveal = true }
+                IChip(e.maskHide, !st.maskReveal) { st.maskReveal = false }
+                ISmallBtn(e.noMore) { st.maskEdit = false }
+            }
+            Text(e.maskHint, color = LocalPalette.current.muted, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+        if (b.type == Brushes.CLONE || b.type == Brushes.HEAL) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                IChip(e.setSource, st.cloneSet) { st.cloneSet = !st.cloneSet; if (st.cloneSet) st.toast(e.sourceSet) }
+                IChip(e.alignedL, b.aligned) { b.aligned = !b.aligned; st.brushChanged() }
+            }
+        }
+        IChip(e.pressureL, st.usePressure) { st.usePressure = !st.usePressure; st.savePrefs() }
+        if (b.type != Brushes.ERASER && !Brushes.isPixel(b.type) && !st.maskEdit) IColorRow(b.color, { b.color = it; st.brushChanged(); st.savePrefs() }, { st.colorDlg = 1 }, { st.pick(ETool.PIPET) })
         IChip(e.advanced + if (more) " ▴" else " ▾", more) { more = !more }
     }
 }
@@ -90,7 +106,17 @@ internal fun SelectPanel(st: EdState) {
             }, { if (!l.locked) doc.commit(e.stepNames["move"] ?: "~") }, suffix = "%")
         }
         ISlider(e.opacity, l.opacity * 100f, 0f, 100f, { l.opacity = it / 100f; doc.touch() }, { doc.commit(e.stepNames["edit"] ?: "~") }, suffix = "%")
-        if (l.kind == LKind.FILL) IColorRow(l.fill, { l.fill = it; doc.commit(e.stepNames["edit"] ?: "~") }, { st.colorDlg = 2 })
+        if (l.kind == LKind.FILL) {
+            IColorRow(l.fill, { l.fill = it; doc.commit(e.stepNames["edit"] ?: "~") }, { st.colorDlg = 2 })
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                e.gradKinds.forEachIndexed { i, n -> IChip(n, l.grad == i) { l.grad = i; doc.commit(e.stepNames["gradient"] ?: "~") } }
+            }
+            if (l.grad != 0) {
+                Text(e.color2, color = LocalPalette.current.muted, fontSize = 13.sp)
+                IColorRow(l.fill2, { l.fill2 = it; doc.commit(e.stepNames["gradient"] ?: "~") }, { st.colorDlg = 6 })
+                if (l.grad == 1) ISlider(e.angle, l.gradAngle, 0f, 360f, { l.gradAngle = it; doc.touch() }, { doc.commit(e.stepNames["gradient"] ?: "~") }, suffix = "°")
+            }
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ISmallBtn(e.duplicate) { st.step("add") { doc.duplicate(l, e.copySuffix) } }
             ISmallBtn(e.delete) { st.deleteActive() }
@@ -149,6 +175,13 @@ internal fun ShapePanel(st: EdState) {
                     IChip(e.fill, s.fillOn) { s.fillOn = !s.fillOn; doc.commit(e.stepNames["edit"] ?: "~") }
                 }
                 if (s.fillOn) IColorRow(s.fill, { s.fill = it; doc.commit(e.stepNames["edit"] ?: "~") }, { st.colorDlg = 4 })
+                if (s.fillOn) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    e.gradKinds.forEachIndexed { i, n -> IChip(n, s.grad == i) { s.grad = i; doc.commit(e.stepNames["gradient"] ?: "~") } }
+                }
+                if (s.fillOn && s.grad != 0) {
+                    IColorRow(s.fill2, { s.fill2 = it; doc.commit(e.stepNames["gradient"] ?: "~") }, { st.colorDlg = 7 })
+                    if (s.grad == 1) ISlider(e.angle, s.gradAngle, 0f, 360f, { s.gradAngle = it; doc.touch() }, { doc.commit(e.stepNames["gradient"] ?: "~") }, suffix = "°")
+                }
             }
             Text(e.stroke, color = LocalPalette.current.muted, fontSize = 13.sp)
             IColorRow(s.stroke, { s.stroke = it; doc.commit(e.stepNames["edit"] ?: "~") }, { st.colorDlg = 5 })
@@ -181,71 +214,10 @@ internal fun CropPanel(st: EdState) {
     }
 }
 
-// ---------------------------------------------------------------- layers
-
-@Composable
-internal fun LayersSheet(st: EdState, onAddImage: () -> Unit) {
-    val p = LocalPalette.current
-    val e = st.e
-    val doc = st.doc
-    @Suppress("UNUSED_VARIABLE") val rev = doc.rev
-    var addMenu by remember { mutableStateOf(false) }
-    val act = doc.active()
-    Column(Modifier.fillMaxWidth().height(330.dp).background(p.card)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(e.layersTitle, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Box {
-                IIconBtn(Icons.Default.Add, tint = p.accent) { addMenu = true }
-                DropdownMenu(expanded = addMenu, onDismissRequest = { addMenu = false }) {
-                    DropdownMenuItem(onClick = { addMenu = false; onAddImage() }) { Text(e.addImage, color = p.text) }
-                    DropdownMenuItem(onClick = { addMenu = false; st.step("add") { doc.addDraw(e.layerDraw) } }) { Text(e.addDraw, color = p.text) }
-                    DropdownMenuItem(onClick = { addMenu = false; st.step("add") { doc.addText(e.layerText) } }) { Text(e.addTextL, color = p.text) }
-                    DropdownMenuItem(onClick = { addMenu = false; st.step("add") { doc.addShape(0, e.layerShape) } }) { Text(e.addShapeL, color = p.text) }
-                    DropdownMenuItem(onClick = { addMenu = false; st.step("add") { doc.addFill(st.brush.color, e.layerFill) } }) { Text(e.addFillL, color = p.text) }
-                }
-            }
-            IIconBtn(AppIcons.ArrowDown) { st.sheet = 0 }
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (i in doc.layers.indices.reversed()) {
-                val l = doc.layers[i]
-                val sel = l.id == doc.activeId
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (sel) p.accent.copy(alpha = 0.16f) else p.field)
-                        .clickable { doc.activeId = l.id; doc.touch() }.padding(horizontal = 6.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    LayerThumb(l, 38.dp)
-                    Text(l.name.ifEmpty { "-" }, color = p.text, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f), fontWeight = if (sel) FontWeight.Bold else null)
-                    IIconBtn(if (l.visible) AppIcons.Eye else AppIcons.EyeOff, size = 34.dp) { l.visible = !l.visible; doc.commit(e.stepNames["edit"] ?: "~") }
-                    IIconBtn(if (l.locked) AppIcons.Lock else AppIcons.LockOpen, size = 34.dp) { l.locked = !l.locked; doc.commit(e.stepNames["edit"] ?: "~") }
-                    IIconBtn(AppIcons.ArrowUp, size = 34.dp, enabled = i < doc.layers.size - 1) { st.step("order") { doc.move(l, true) } }
-                    IIconBtn(AppIcons.ArrowDown, size = 34.dp, enabled = i > 0) { st.step("order") { doc.move(l, false) } }
-                }
-            }
-            Text(e.layerHint, color = p.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
-            if (act != null) {
-                ISlider(e.opacity, act.opacity * 100f, 0f, 100f, { act.opacity = it / 100f; doc.touch() }, { doc.commit(e.stepNames["edit"] ?: "~") }, suffix = "%")
-                Text(e.blend, color = p.muted, fontSize = 13.sp)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    e.blendNames.forEachIndexed { i, n -> IChip(n, act.blend == i) { act.blend = i; doc.commit(e.stepNames["edit"] ?: "~") } }
-                }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ISmallBtn(e.rename) { st.layerRename = act.id }
-                    ISmallBtn(e.duplicate) { st.step("add") { doc.duplicate(act, e.copySuffix) } }
-                    ISmallBtn(e.mergeDown, doc.layers.indexOf(act) > 0) { st.step("merge") { doc.mergeDown(act, e.layerMerged) } }
-                    ISmallBtn(e.delete) { st.deleteActive() }
-                    ISmallBtn(e.flatten, doc.layers.size > 1) { st.flattenDlg = true }
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------- more / history
 
 @Composable
-internal fun MoreSheet(st: EdState, onExport: () -> Unit, onSave: () -> Unit) {
+internal fun MoreSheet(st: EdState, onExport: () -> Unit, onSave: () -> Unit, onShare: () -> Unit, onZip: () -> Unit) {
     val p = LocalPalette.current
     val e = st.e
     val tiles = listOf<Pair<String, () -> Unit>>(
@@ -262,6 +234,9 @@ internal fun MoreSheet(st: EdState, onExport: () -> Unit, onSave: () -> Unit) {
         e.history to { st.sheet = 3 },
         e.save to onSave,
         e.export to onExport,
+        e.share to onShare,
+        e.exportProject to onZip,
+        e.settings to { st.settingsDlg = true },
     )
     Column(Modifier.fillMaxWidth().height(300.dp).background(p.card).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

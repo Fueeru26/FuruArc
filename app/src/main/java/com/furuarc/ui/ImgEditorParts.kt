@@ -140,10 +140,10 @@ internal fun IColorDialog(initial: Int, e: ImageEditStr, onDismiss: () -> Unit, 
 }
 
 @Composable
-internal fun IPanel(content: @Composable ColumnScope.() -> Unit) {
+internal fun IPanel(maxH: Dp = 250.dp, content: @Composable ColumnScope.() -> Unit) {
     val p = LocalPalette.current
     Column(
-        Modifier.fillMaxWidth().background(p.card).heightIn(max = 250.dp).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(p.card).heightIn(max = maxH).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp), content = content,
     )
 }
@@ -157,6 +157,7 @@ internal fun LayerThumb(l: com.furuarc.core.Layer, size: Dp) {
         when {
             b != null -> Image(b.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             l.kind == com.furuarc.core.LKind.FILL -> Box(Modifier.fillMaxSize().background(Color(l.fill)))
+            l.kind == com.furuarc.core.LKind.GROUP -> Icon(AppIcons.Layers, null, tint = p.text, modifier = Modifier.size(size * 0.6f))
             l.kind == com.furuarc.core.LKind.TEXT -> Icon(AppIcons.TextFields, null, tint = p.text, modifier = Modifier.size(size * 0.6f))
             else -> Icon(AppIcons.Shapes, null, tint = p.text, modifier = Modifier.size(size * 0.6f))
         }

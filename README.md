@@ -161,7 +161,13 @@ Support Tools > Image Editor (between the Text Editor and the Media Player) is a
 - **Layers**: image, drawing, text, shape and fill layers with visibility, lock, rename, opacity, blend modes, duplicate, reorder, merge down and flatten.
 - **Select** (move, scale and rotate with the corner handle, align), **Draw** (brush, pencil, marker, highlighter, soft, hard, airbrush, eraser, eyedropper), **Text** (fonts incl. from a file, outline, shadow, background), **Shapes** (rectangle, rounded, ellipse, line, arrow, polygon), **Crop** (ratio presets), and More: rotate, flip, straighten, scale or resize the canvas, background, history.
 - Undo and redo with a history list (limited by memory). Export to PNG, JPG or WebP with quality, output width and transparent background.
-- Planned for later: camera and collage, adjustments, filters, selections, masks, curves and project export.
+- **Adjust and Effects**: non-destructive per image or drawing layer. Adjust has brightness, contrast, exposure, highlights, shadows, fade, saturation, vibrance, temperature, tint, hue, sharpness, clarity, vignette, levels, curves (RGB and per channel), HSL and colour balance. Effects has 18 filters (Basic, Portrait, Film, Artistic, Blur, Detail) with intensity and saved presets. Hold Before / After to compare; Reset clears the layer's effects.
+- **Selection**: rectangle, ellipse, lasso (new, add, subtract), invert, expand, contract, feather, copy, cut, paste, fill, clear, and selection to mask. Brushes only paint inside the selection.
+- **Assets**: emoji stickers, frames, patterns and textures, gradient layers, your own imported images and favourites.
+- **Layers**: groups, layer masks (paintable), clipping masks, alpha lock, multi-select with align, distribute and group.
+- **More brushes**: chalk, charcoal, watercolour, spray, and retouch brushes (blur, pixelate, dodge, burn, smudge, clone, healing, red-eye); stylus pressure.
+- **Home extras**: camera, collage, project import / export (.zip). In the editor: Share, and settings (grid, snap, pressure, default export format, cache, licences).
+- Not included: perspective correction.
 
 ### Create Project
 

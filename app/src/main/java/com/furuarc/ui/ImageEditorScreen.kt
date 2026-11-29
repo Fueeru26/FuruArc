@@ -1,6 +1,14 @@
 package com.furuarc.ui
 
+import android.content.Intent
 import android.graphics.BitmapFactory
+import android.view.MotionEvent
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.input.pointer.pointerInteropFilter
+import androidx.core.content.FileProvider
+import com.furuarc.i18n.*
+import com.furuarc.core.ImgAssets
+import com.furuarc.core.Fx
 import android.graphics.Paint
 import android.graphics.Path
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -98,11 +106,45 @@ private fun ImgHome(onBack: () -> Unit) {
         }
     }
 
+    var collageDlg by remember { mutableStateOf(false) }
+    var zipExportId by remember { mutableStateOf<String?>(null) }
+    val camFile = remember { java.io.File(ctx.cacheDir, "share/imgcam.jpg").also { it.parentFile?.mkdirs(); try { it.createNewFile() } catch (x: Exception) { } } }
+    val camUri = remember { FileProvider.getUriForFile(ctx, ctx.packageName + ".gamefiles", camFile) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) try {
+            val b = ImgStore.decode(ctx, android.net.Uri.fromFile(camFile), Doc.MAX_SIDE)
+            if (b == null) { open(null); return@rememberLauncherForActivityResult }
+            val d = Doc(b.width, b.height)
+            d.bg = 0xFFFFFFFF.toInt(); d.name = e.camera + " " + java.text.SimpleDateFormat("MMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+            d.addBitmap(LKind.IMAGE, b, e.layerImage)
+            d.resetHistory(e.stepNames["open"] ?: "open")
+            ImgStore.save(ctx, d)
+            open(d)
+        } catch (x: OutOfMemoryError) { android.widget.Toast.makeText(ctx, e.noMemory, android.widget.Toast.LENGTH_SHORT).show() }
+    }
+    val zipIn = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        if (u != null) {
+            val id = ImgStore.importZip(ctx, u)
+            android.widget.Toast.makeText(ctx, if (id != null) e.projectImported else e.projectBad, android.widget.Toast.LENGTH_SHORT).show()
+            refresh++
+        }
+    }
+    val zipOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument()) { u ->
+        val id = zipExportId
+        zipExportId = null
+        if (u != null && id != null) android.widget.Toast.makeText(ctx, if (ImgStore.exportZip(ctx, id, u)) e.exported else e.exportFail, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {
         ScreenHeader(e.menuTitle, onBack)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) {
             PrimaryButton(e.newProject, true) { newDlg = true }
             SecondaryButton(e.openImage) { pick.launch(arrayOf("image/*")) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { SecondaryButton(e.camera) { try { camera.launch(camUri) } catch (x: Exception) { android.widget.Toast.makeText(ctx, e.loadFail, android.widget.Toast.LENGTH_SHORT).show() } } }
+                Box(Modifier.weight(1f)) { SecondaryButton(e.collage) { collageDlg = true } }
+            }
+            SecondaryButton(e.importProject) { zipIn.launch(arrayOf("application/zip", "application/octet-stream")) }
             Text(e.recent, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             if (projects.isEmpty()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -135,6 +177,7 @@ private fun ImgHome(onBack: () -> Unit) {
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(onClick = { menu = false; renameId = m.id }) { Text(e.rename, color = p.text) }
                                 DropdownMenuItem(onClick = { menu = false; ImgStore.duplicate(ctx, m.id, e.copySuffix); refresh++ }) { Text(e.duplicate, color = p.text) }
+                                DropdownMenuItem(onClick = { menu = false; zipExportId = m.id; zipOut.launch(m.name.ifEmpty { "project" } + ".zip") }) { Text(e.exportProject, color = p.text) }
                                 DropdownMenuItem(onClick = { menu = false; deleteId = m.id }) { Text(e.delete, color = p.text) }
                             }
                         }
@@ -154,6 +197,7 @@ private fun ImgHome(onBack: () -> Unit) {
             open(d)
         } catch (x: OutOfMemoryError) { android.widget.Toast.makeText(ctx, e.noMemory, android.widget.Toast.LENGTH_SHORT).show() }
     }
+    if (collageDlg) CollageDialog(e, { collageDlg = false }) { doc -> collageDlg = false; open(doc) }
     renameId?.let { id ->
         NameDialog(e.rename, projects.firstOrNull { it.id == id }?.name ?: "", e, { renameId = null }) { ImgStore.rename(ctx, id, it); renameId = null; refresh++ }
     }
@@ -164,6 +208,7 @@ private fun ImgHome(onBack: () -> Unit) {
 
 // ====================================================================== editor
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ImgEditor(doc: Doc) {
     val p = LocalPalette.current
@@ -182,7 +227,7 @@ private fun ImgEditor(doc: Doc) {
                 else -> false
             }
         }
-        onDispose { ImgSession.backHook = null; st.stroker?.release(); st.savePrefs() }
+        onDispose { ImgSession.backHook = null; st.stroker?.release(); st.pxStroker?.release(); st.dispose(); st.savePrefs() }
     }
     // save when the app goes to the background
     val owner = LocalLifecycleOwner.current
@@ -195,6 +240,28 @@ private fun ImgEditor(doc: Doc) {
     LaunchedEffect(doc.rev) { delay(2500); if (doc.dirty) ImgStore.save(ctx, doc) }
 
     val imgPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) st.addImage(u) }
+    val assetPick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { us ->
+        var n = 0
+        us.forEach { if (ImgAssets.import(ctx, it)) n++ }
+        if (n > 0) st.assetRev++
+    }
+    val zipOut = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument()) { u ->
+        if (u != null) { ImgStore.save(ctx, doc); ImgStore.flush(); st.toast(if (ImgStore.exportZip(ctx, doc.id, u)) e.exported else e.exportFail) }
+    }
+    fun share() {
+        st.safe {
+            val pr = ImgStore.prefs(ctx)
+            val fmt = pr.getInt("x_fmt", ImgExport.PNG)
+            val f = ImgStore.renderToCache(ctx, doc, fmt, pr.getFloat("x_q", 92f).toInt())
+            if (f == null) { st.toast(e.exportFail); return@safe }
+            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".gamefiles", f)
+            val it = Intent(Intent.ACTION_SEND)
+            it.type = ImgExport.mime(fmt)
+            it.putExtra(Intent.EXTRA_STREAM, uri)
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            ctx.startActivity(Intent.createChooser(it, e.share).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
     var pendingExport by remember { mutableStateOf<ExportParams?>(null) }
     val createDoc = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument()) { u ->
         val pe = pendingExport
@@ -224,11 +291,17 @@ private fun ImgEditor(doc: Doc) {
         Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
             val accent = p.accent.toArgb()
             Canvas(
-                Modifier.fillMaxSize().onSizeChanged { st.viewSized(it.width, it.height) }.pointerInput(st) { editorGestures(st) },
+                Modifier.fillMaxSize().onSizeChanged { st.viewSized(it.width, it.height) }.pointerInput(st) { editorGestures(st) }
+                    .pointerInteropFilter { ev ->
+                        st.pressure = ev.pressure
+                        st.stylus = ev.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS
+                        true
+                    },
             ) {
                 @Suppress("UNUSED_VARIABLE") val r1 = doc.rev
                 @Suppress("UNUSED_VARIABLE") val r2 = st.strokeTick
                 @Suppress("UNUSED_VARIABLE") val r3 = st.brushRev
+                @Suppress("UNUSED_VARIABLE") val r4 = st.sel?.rev
                 drawIntoCanvas { cv -> drawEditor(cv.nativeCanvas, st, density, accent) }
             }
         }
@@ -236,7 +309,7 @@ private fun ImgEditor(doc: Doc) {
         // ---- bottom panel
         when (st.sheet) {
             1 -> LayersSheet(st) { imgPick.launch(arrayOf("image/*")) }
-            2 -> MoreSheet(st, { st.sheet = 0; st.exportDlg = true }, { ImgStore.save(ctx, doc); st.toast(e.saved) })
+            2 -> MoreSheet(st, { st.sheet = 0; st.exportDlg = true }, { ImgStore.save(ctx, doc); st.toast(e.saved) }, { st.sheet = 0; share() }, { st.sheet = 0; zipOut.launch((doc.name.ifEmpty { "project" }) + ".zip") })
             3 -> HistorySheet(st)
             else -> when (st.tool) {
                 ETool.SELECT -> SelectPanel(st)
@@ -244,6 +317,10 @@ private fun ImgEditor(doc: Doc) {
                 ETool.TEXT -> TextPanel(st)
                 ETool.SHAPE -> ShapePanel(st)
                 ETool.CROP -> CropPanel(st)
+                ETool.ADJUST -> AdjustPanel(st)
+                ETool.FILTER -> FilterPanel(st)
+                ETool.SELECTION -> SelectionPanel(st)
+                ETool.ASSETS -> AssetsPanel(st) { assetPick.launch(arrayOf("image/*")) }
             }
         }
 
@@ -254,6 +331,10 @@ private fun ImgEditor(doc: Doc) {
             IDockBtn(AppIcons.TextFields, e.tText, st.sheet == 0 && st.tool == ETool.TEXT) { st.pick(ETool.TEXT) }
             IDockBtn(AppIcons.Shapes, e.tShape, st.sheet == 0 && st.tool == ETool.SHAPE) { st.pick(ETool.SHAPE) }
             IDockBtn(AppIcons.Crop, e.tCrop, st.sheet == 0 && st.tool == ETool.CROP) { st.pick(ETool.CROP) }
+            IDockBtn(AppIcons.Tune, e.tAdjust, st.sheet == 0 && st.tool == ETool.ADJUST) { st.pick(ETool.ADJUST) }
+            IDockBtn(AppIcons.AutoFix, e.tEffects, st.sheet == 0 && st.tool == ETool.FILTER) { st.pick(ETool.FILTER) }
+            IDockBtn(AppIcons.Marquee, e.tSelection, st.sheet == 0 && st.tool == ETool.SELECTION) { st.pick(ETool.SELECTION) }
+            IDockBtn(AppIcons.Sticker, e.tAssets, st.sheet == 0 && st.tool == ETool.ASSETS) { st.pick(ETool.ASSETS) }
             IDockBtn(AppIcons.Layers, e.tLayers, st.sheet == 1) { st.sheet = if (st.sheet == 1) 0 else 1 }
             IDockBtn(AppIcons.MoreHoriz, e.tMore, st.sheet == 2 || st.sheet == 3) { st.sheet = if (st.sheet == 2) 0 else 2 }
         }
@@ -261,6 +342,8 @@ private fun ImgEditor(doc: Doc) {
 
     // ---- dialogs
     if (st.textDlg) TextDialog(st)
+    if (st.settingsDlg) SettingsDialog(st)
+    if (st.presetDlg) NameDialog(e.presetName, "", e, { st.presetDlg = false }) { st.savePreset(it.trim()); st.presetDlg = false }
     if (st.exportDlg) ExportDialog(st) { pe -> pendingExport = pe; createDoc.launch(pe.name + "." + ImgExport.ext(pe.fmt)) }
     CanvasDialogs(st)
     if (st.renameDlg) NameDialog(e.rename, doc.name, e, { st.renameDlg = false }) { doc.name = it; doc.touch(); st.renameDlg = false }
@@ -276,6 +359,8 @@ private fun ImgEditor(doc: Doc) {
             2 -> act?.fill ?: 0xFFFFFFFF.toInt()
             3 -> act?.text?.color ?: 0xFF000000.toInt()
             4 -> act?.shape?.fill ?: 0xFFFFFFFF.toInt()
+            6 -> act?.fill2 ?: 0xFF000000.toInt()
+            7 -> act?.shape?.fill2 ?: 0xFFFFFFFF.toInt()
             else -> act?.shape?.stroke ?: 0xFF000000.toInt()
         }
         IColorDialog(init, e, { st.colorDlg = 0 }) { c ->
@@ -284,6 +369,8 @@ private fun ImgEditor(doc: Doc) {
                 2 -> act?.let { it.fill = c; doc.commit(e.stepNames["edit"] ?: "~") }
                 3 -> act?.text?.let { it.color = c; doc.commit(e.stepNames["edit"] ?: "~") }
                 4 -> act?.shape?.let { it.fill = c; doc.commit(e.stepNames["edit"] ?: "~") }
+                6 -> act?.let { it.fill2 = c; doc.commit(e.stepNames["gradient"] ?: "~") }
+                7 -> act?.shape?.let { it.fill2 = c; doc.commit(e.stepNames["gradient"] ?: "~") }
                 else -> act?.shape?.let { it.stroke = c; doc.commit(e.stepNames["edit"] ?: "~") }
             }
             st.colorDlg = 0
@@ -359,7 +446,7 @@ private fun drawEditor(c: android.graphics.Canvas, st: EdState, density: Float, 
     c.translate(ox, oy)
     c.scale(sc, sc)
     c.clipRect(0f, 0f, doc.w.toFloat(), doc.h.toFloat())
-    ImgRender.drawDoc(c, doc, true, st.stroker?.overlay())
+    ImgRender.drawDoc(c, doc, true, st.stroker?.overlay() ?: st.pxStroker?.preview())
     c.restore()
 
     val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f * density }
@@ -393,7 +480,7 @@ private fun drawEditor(c: android.graphics.Canvas, st: EdState, density: Float, 
             if (st.showGrid) thirds(ox, oy, ox + w, oy + h)
             // selection box and the corner handle
             val l = doc.active()
-            if ((st.tool == ETool.SELECT || st.tool == ETool.TEXT || st.tool == ETool.SHAPE) && l != null && l.kind != LKind.FILL && l.visible) {
+            if ((st.tool == ETool.SELECT || st.tool == ETool.TEXT || st.tool == ETool.SHAPE) && l != null && l.kind != LKind.FILL && l.kind != LKind.GROUP && l.visible) {
                 val k = ImgRender.corners(l, doc)
                 val path = Path()
                 for (i in 0 until 4) {
@@ -415,6 +502,56 @@ private fun drawEditor(c: android.graphics.Canvas, st: EdState, density: Float, 
             line.color = 0xFFFF2D95.toInt(); line.strokeWidth = 1.5f * density
             st.guideX?.let { gx -> val x = ox + gx * sc; c.drawLine(x, oy, x, oy + h, line) }
             st.guideY?.let { gy -> val y = oy + gy * sc; c.drawLine(ox, y, ox + w, y, line) }
+        }
+    }
+
+    // selection: tinted mask, outline of the shape, shape being dragged
+    val selMask = st.activeSel()?.mask
+    if (selMask != null) {
+        val tp = Paint(Paint.FILTER_BITMAP_FLAG); tp.color = accent; tp.alpha = 90
+        c.drawBitmap(selMask, null, android.graphics.RectF(ox, oy, ox + w, oy + h), tp)
+        st.sel?.outline?.let { op ->
+            val sp = Path(op)
+            val m = android.graphics.Matrix(); m.postScale(sc, sc); m.postTranslate(ox, oy)
+            sp.transform(m)
+            line.color = 0xFFFFFFFF.toInt(); line.strokeWidth = 2f * density
+            line.pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f * density, 6f * density), 0f)
+            c.drawPath(sp, line)
+            line.color = 0xFF000000.toInt()
+            line.pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f * density, 6f * density), 8f * density)
+            c.drawPath(sp, line)
+            line.pathEffect = null
+        }
+    }
+    st.selPreview()?.let { pp ->
+        val sp = Path(pp)
+        val m = android.graphics.Matrix(); m.postScale(sc, sc); m.postTranslate(ox, oy)
+        sp.transform(m)
+        line.color = accent; line.strokeWidth = 2f * density
+        line.pathEffect = android.graphics.DashPathEffect(floatArrayOf(10f * density, 6f * density), 0f)
+        c.drawPath(sp, line)
+        line.pathEffect = null
+    }
+    // multi-select outlines
+    if (st.multiMode) for (id in st.multi) {
+        val ml = doc.layers.firstOrNull { it.id == id } ?: continue
+        if (ml.kind == LKind.FILL || ml.kind == LKind.GROUP) continue
+        val k = ImgRender.corners(ml, doc)
+        val mp = Path()
+        for (i in 0 until 4) { val pt = st.toScreen(k[i * 2], k[i * 2 + 1]); if (i == 0) mp.moveTo(pt.x, pt.y) else mp.lineTo(pt.x, pt.y) }
+        mp.close()
+        line.color = 0xFFFF9800.toInt(); line.strokeWidth = 2f * density
+        c.drawPath(mp, line)
+    }
+    // clone / heal source marker
+    st.cloneSrc?.let { cs ->
+        if (st.tool == ETool.DRAW && (st.brush.type == com.furuarc.core.Brushes.CLONE || st.brush.type == com.furuarc.core.Brushes.HEAL)) {
+            val cur = st.cursor
+            val pt = if (cur != null && st.pxStroker != null) Offset(cur.x + st.cloneOff[0] * sc, cur.y + st.cloneOff[1] * sc) else st.toScreen(cs.x, cs.y)
+            line.color = 0xFFFF2D95.toInt(); line.strokeWidth = 2f * density
+            c.drawCircle(pt.x, pt.y, 12f * density, line)
+            c.drawLine(pt.x - 18f * density, pt.y, pt.x + 18f * density, pt.y, line)
+            c.drawLine(pt.x, pt.y - 18f * density, pt.x, pt.y + 18f * density, line)
         }
     }
 

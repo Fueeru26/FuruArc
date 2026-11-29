@@ -20,6 +20,9 @@ object ImgStore {
 
     private val io = Executors.newSingleThreadExecutor()
 
+    /** Waits until the pixel files queued by [save] are written. */
+    fun flush() { try { io.submit { }.get() } catch (e: Exception) { } }
+
     fun root(ctx: Context): File = File(ctx.filesDir, "imgedit/projects").also { it.mkdirs() }
     fun dir(ctx: Context, id: String): File = File(root(ctx), id)
     fun thumb(ctx: Context, id: String): File = File(dir(ctx, id), "thumb.jpg")
@@ -62,6 +65,7 @@ object ImgStore {
 
     private fun shapeJson(s: ShapeSpec) = JSONObject().put("kind", s.kind).put("w", s.w.toDouble()).put("h", s.h.toDouble()).put("fillOn", s.fillOn)
         .put("fill", s.fill).put("stroke", s.stroke).put("sw", s.strokeW.toDouble()).put("r", s.radius.toDouble()).put("n", s.sides)
+        .put("g", s.grad).put("f2", s.fill2).put("ga", s.gradAngle.toDouble())
 
     /** Writes the project; the pixels are written on a background thread (only layers whose bitmap changed). */
     fun save(ctx: Context, doc: Doc) {
@@ -82,6 +86,15 @@ object ImgStore {
                 o.put("file", fn); keep.add(fn)
                 if (doc.savedBmps[l.id] !== b) { writes.add(fn to b); doc.savedBmps[l.id] = b }
             }
+            val mk = l.mask
+            if (mk != null) {
+                val fn = "m${l.id}.png"
+                o.put("mfile", fn); keep.add(fn)
+                if (doc.savedBmps[-l.id] !== mk) { writes.add(fn to maskToArgb(mk)); doc.savedBmps[-l.id] = mk }
+            }
+            o.put("maskOn", l.maskOn).put("clip", l.clip).put("alock", l.alphaLock).put("parent", l.parent).put("coll", l.collapsed)
+                .put("grad", l.grad).put("fill2", l.fill2).put("gang", l.gradAngle.toDouble())
+            l.fx?.let { if (!it.isIdentity) o.put("fx", it.toJson()) }
             l.text?.let { o.put("text", specJson(it)) }
             l.shape?.let { o.put("shape", shapeJson(it)) }
             arr.put(o)
@@ -98,13 +111,63 @@ object ImgStore {
                     tmp.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     tmp.renameTo(File(d, fn))
                 }
-                d.listFiles()?.forEach { f -> if (f.name.startsWith("l") && f.name.endsWith(".png") && f.name !in keep) f.delete() }
+                d.listFiles()?.forEach { f -> if ((f.name.startsWith("l") || f.name.startsWith("m")) && f.name.endsWith(".png") && f.name !in keep) f.delete() }
                 File(d, "doc.json").writeText(docJson.toString())
                 File(d, "meta.json").writeText(meta.toString())
                 if (thumbBmp != null) { File(d, "thumb.jpg").outputStream().use { thumbBmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }; thumbBmp.recycle() }
             } catch (e: Exception) { }
         }
     }
+
+    private fun maskToArgb(m: Bitmap): Bitmap {
+        val o = Bitmap.createBitmap(m.width, m.height, Bitmap.Config.ARGB_8888)
+        Canvas(o).drawBitmap(m, 0f, 0f, android.graphics.Paint().also { it.color = 0xFF000000.toInt() })
+        return o
+    }
+
+    /** Writes the project folder as a zip file into [uri]. */
+    fun exportZip(ctx: Context, id: String, uri: Uri): Boolean = try {
+        val d = dir(ctx, id)
+        ctx.contentResolver.openOutputStream(uri, "wt")!!.use { os ->
+            java.util.zip.ZipOutputStream(os.buffered()).use { z ->
+                d.listFiles()?.forEach { f ->
+                    if (f.isFile && !f.name.endsWith(".tmp")) { z.putNextEntry(java.util.zip.ZipEntry(f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
+                }
+            }
+        }
+        true
+    } catch (e: Throwable) { false }
+
+    /** Unpacks a project zip into a new project; returns its id (null when the file is not a project). */
+    fun importZip(ctx: Context, uri: Uri): String? = try {
+        val id = newId() + "z"
+        val d = dir(ctx, id)
+        d.mkdirs()
+        var ok = false
+        ctx.contentResolver.openInputStream(uri)!!.use { ins ->
+            java.util.zip.ZipInputStream(ins.buffered()).use { z ->
+                while (true) {
+                    val e = z.nextEntry ?: break
+                    val n = File(e.name).name
+                    if (e.isDirectory || n.isEmpty() || n.contains("..")) continue
+                    File(d, n).outputStream().use { z.copyTo(it) }
+                    if (n == "doc.json") ok = true
+                }
+            }
+        }
+        if (ok && File(d, "meta.json").exists()) id else { d.deleteRecursively(); null }
+    } catch (e: Throwable) { null }
+
+    /** Renders the project to a PNG/JPG file in the cache and returns it (for sharing). */
+    fun renderToCache(ctx: Context, doc: Doc, fmt: Int, quality: Int): File? = try {
+        val dirF = File(ctx.cacheDir, "share/imgshare").also { it.mkdirs(); it.listFiles()?.forEach { f -> f.delete() } }
+        val f = File(dirF, (doc.name.ifEmpty { "image" }).replace(Regex("[^A-Za-z0-9_-]"), "_") + "." + ImgExport.ext(fmt))
+        val b = ImgExport.render(doc, doc.w, fmt == ImgExport.PNG && doc.bg == 0)
+        val cf = when (fmt) { ImgExport.JPG -> Bitmap.CompressFormat.JPEG; ImgExport.WEBP -> Bitmap.CompressFormat.WEBP; else -> Bitmap.CompressFormat.PNG }
+        f.outputStream().use { b.compress(cf, quality.coerceIn(1, 100), it) }
+        b.recycle()
+        f
+    } catch (e: Throwable) { null }
 
     fun load(ctx: Context, id: String): Doc? {
         return try {
@@ -129,6 +192,17 @@ object ImgStore {
                     l.bmp = b ?: Bitmap.createBitmap(max(1, doc.w), max(1, doc.h), Bitmap.Config.ARGB_8888)
                     doc.savedBmps[l.id] = l.bmp!!
                 }
+                l.maskOn = lo.optBoolean("maskOn", true); l.clip = lo.optBoolean("clip", false); l.alphaLock = lo.optBoolean("alock", false)
+                l.parent = lo.optLong("parent", 0L); l.collapsed = lo.optBoolean("coll", false)
+                l.grad = lo.optInt("grad", 0); l.fill2 = lo.optInt("fill2", 0xFF000000.toInt()); l.gradAngle = lo.optDouble("gang", 0.0).toFloat()
+                lo.optJSONObject("fx")?.let { l.fx = Fx.fromJson(it) }
+                if (lo.has("mfile")) {
+                    val mf = File(d, lo.optString("mfile"))
+                    if (mf.exists()) try {
+                        val ab = BitmapFactory.decodeFile(mf.path)
+                        if (ab != null) { l.mask = ab.extractAlpha(); ab.recycle(); doc.savedBmps[-l.id] = l.mask!! }
+                    } catch (e: Throwable) { }
+                }
                 lo.optJSONObject("text")?.let { t ->
                     val s = TextSpec()
                     s.text = t.optString("text"); s.size = t.optDouble("size", 72.0).toFloat(); s.color = t.optInt("color"); s.font = t.optString("font", "sans")
@@ -142,6 +216,7 @@ object ImgStore {
                     val s = ShapeSpec()
                     s.kind = sh.optInt("kind"); s.w = sh.optDouble("w", 400.0).toFloat(); s.h = sh.optDouble("h", 300.0).toFloat(); s.fillOn = sh.optBoolean("fillOn", true)
                     s.fill = sh.optInt("fill"); s.stroke = sh.optInt("stroke"); s.strokeW = sh.optDouble("sw", 0.0).toFloat(); s.radius = sh.optDouble("r", 48.0).toFloat(); s.sides = sh.optInt("n", 5)
+                    s.grad = sh.optInt("g", 0); s.fill2 = sh.optInt("f2", 0xFFFFFFFF.toInt()); s.gradAngle = sh.optDouble("ga", 0.0).toFloat()
                     l.shape = s
                 }
                 doc.layers.add(l)
@@ -210,7 +285,9 @@ object ImgExport {
         val c = Canvas(b)
         if (!transparent && doc.bg == 0) c.drawColor(0xFFFFFFFF.toInt())
         c.scale(w / doc.w.toFloat(), h / doc.h.toFloat())
-        ImgRender.drawDoc(c, doc, !transparent, null)
+        val old = ImgRender.full
+        ImgRender.full = !fitSide
+        try { ImgRender.drawDoc(c, doc, !transparent, null) } finally { ImgRender.full = old }
         return b
     }
 

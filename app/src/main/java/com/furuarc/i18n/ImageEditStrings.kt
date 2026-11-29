@@ -3,8 +3,8 @@ package com.furuarc.i18n
 import com.furuarc.settings.Lang
 
 /** Text of the Image Editor. */
-class ImageEditStr(private val lang: Lang) {
-    private fun p(idT: String, en: String, ja: String, zh: String, ko: String) = when (lang) { Lang.ID -> idT; Lang.JA -> ja; Lang.ZH -> zh; Lang.KO -> ko; else -> en }
+class ImageEditStr(internal val lang: Lang) {
+    internal fun p(idT: String, en: String, ja: String, zh: String, ko: String) = when (lang) { Lang.ID -> idT; Lang.JA -> ja; Lang.ZH -> zh; Lang.KO -> ko; else -> en }
 
     val menuTitle get() = p("Editor Gambar", "Image Editor", "画像エディタ", "图片编辑器", "이미지 편집기")
     val menuSub get() = p("Editor berlapis: kuas, teks, bentuk, crop, lalu ekspor", "Layered editor: brush, text, shapes, crop, then export", "レイヤー対応エディタ：ブラシ、文字、図形、切り抜き、書き出し", "分层编辑器：画笔、文字、形状、裁剪、导出", "레이어 편집기: 브러시, 글자, 도형, 자르기, 내보내기")
@@ -56,6 +56,9 @@ class ImageEditStr(private val lang: Lang) {
         p("Kuas", "Brush", "ブラシ", "画笔", "브러시"), p("Pensil", "Pencil", "鉛筆", "铅笔", "연필"), p("Marker", "Marker", "マーカー", "马克笔", "마커"),
         p("Stabilo", "Highlighter", "蛍光ペン", "荧光笔", "형광펜"), p("Kuas lembut", "Soft brush", "ソフトブラシ", "柔边画笔", "부드러운 브러시"),
         p("Kuas keras", "Hard brush", "ハードブラシ", "硬边画笔", "단단한 브러시"), p("Airbrush", "Airbrush", "エアブラシ", "喷枪", "에어브러시"), p("Penghapus", "Eraser", "消しゴム", "橡皮擦", "지우개"),
+        p("Kapur", "Chalk", "チョーク", "粉笔", "분필"), p("Arang", "Charcoal", "木炭", "炭笔", "목탄"), p("Cat air", "Watercolour", "水彩", "水彩", "수채화"), p("Semprot", "Spray", "スプレー", "喷漆", "스프레이"),
+        p("Blur", "Blur", "ぼかし", "模糊", "흐림"), p("Pixelate", "Pixelate", "モザイク", "像素化", "픽셀화"), p("Dodge", "Dodge", "覆い焼き", "减淡", "닷지"), p("Burn", "Burn", "焼き込み", "加深", "번"),
+        p("Smudge", "Smudge", "指先", "涂抹", "문지르기"), p("Clone", "Clone", "コピースタンプ", "仿制图章", "복제"), p("Healing", "Healing", "修復", "修复", "복구"), p("Mata merah", "Red-eye", "赤目補正", "红眼", "적목 현상"),
     )
     val size get() = p("Ukuran", "Size", "サイズ", "大小", "크기")
     val opacity get() = p("Opasitas", "Opacity", "不透明度", "不透明度", "불투명도")
@@ -190,6 +193,12 @@ class ImageEditStr(private val lang: Lang) {
         "order" to p("Urutan lapisan", "Layer order", "レイヤーの順序", "图层顺序", "레이어 순서"), "merge" to p("Gabung", "Merge", "結合", "合并", "병합"),
         "crop" to p("Crop", "Crop", "切り抜き", "裁剪", "자르기"), "rotate" to p("Putar", "Rotate", "回転", "旋转", "회전"), "flip" to p("Balik", "Flip", "反転", "翻转", "반전"),
         "canvas" to p("Kanvas", "Canvas", "キャンバス", "画布", "캔버스"),
+        "adjust" to p("Penyesuaian", "Adjustments", "調整", "调整", "조정"), "filter" to p("Efek", "Effect", "エフェクト", "效果", "효과"),
+        "select" to p("Seleksi", "Selection", "選択", "选区", "선택"), "paste" to p("Tempel", "Paste", "貼り付け", "粘贴", "붙여넣기"),
+        "fillsel" to p("Isi seleksi", "Fill selection", "選択範囲を塗る", "填充选区", "선택 영역 채우기"), "mask" to p("Mask", "Mask", "マスク", "蒙版", "마스크"),
+        "group" to p("Grup", "Group", "グループ", "编组", "그룹"), "align" to p("Rata / sebar", "Align / distribute", "整列・分布", "对齐/分布", "정렬/분배"),
+        "retouch" to p("Retouch", "Retouch", "レタッチ", "修饰", "리터치"), "asset" to p("Aset", "Asset", "素材", "素材", "에셋"),
+        "gradient" to p("Gradasi", "Gradient", "グラデーション", "渐变", "그라데이션"), "clip" to p("Clipping mask", "Clipping mask", "クリッピングマスク", "剪贴蒙版", "클리핑 마스크"),
     )
 }
 

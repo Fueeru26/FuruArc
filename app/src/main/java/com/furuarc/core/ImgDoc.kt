@@ -4,12 +4,15 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
@@ -20,6 +23,8 @@ import androidx.compose.runtime.setValue
 import java.io.File
 import java.util.IdentityHashMap
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -36,7 +41,7 @@ import kotlin.math.sin
  *   (copy-on-write), so a history step is only a list of layers that share the unchanged bitmaps.
  */
 
-enum class LKind { IMAGE, DRAW, TEXT, SHAPE, FILL }
+enum class LKind { IMAGE, DRAW, TEXT, SHAPE, FILL, GROUP }
 
 /** Text layer settings. Sizes are in document pixels. */
 class TextSpec {
@@ -86,9 +91,14 @@ class ShapeSpec {
     var strokeW = 0f
     var radius = 48f
     var sides = 5
+    /** gradient fill: 0 none, 1 linear, 2 radial */
+    var grad = 0
+    var fill2 = 0xFFFFFFFF.toInt()
+    var gradAngle = 0f
 
     fun copy(): ShapeSpec {
         val s = ShapeSpec()
+        s.grad = grad; s.fill2 = fill2; s.gradAngle = gradAngle
         s.kind = kind; s.w = w; s.h = h; s.fillOn = fillOn; s.fill = fill; s.stroke = stroke; s.strokeW = strokeW; s.radius = radius; s.sides = sides
         return s
     }
@@ -110,12 +120,29 @@ class Layer(val id: Long, var kind: LKind) {
     var text: TextSpec? = null
     var shape: ShapeSpec? = null
     var fill = 0xFFFFFFFF.toInt()
+    /** non-destructive effects (bitmap layers only) */
+    var fx: Fx? = null
+    /** layer mask (ALPHA_8, same size as the bitmap, bitmap layers only) */
+    var mask: Bitmap? = null
+    var maskOn = true
+    /** clipping mask: the layer only shows where the layer below it has pixels */
+    var clip = false
+    var alphaLock = false
+    /** id of the group this layer is in (0 = none) */
+    var parent = 0L
+    var collapsed = false
+    /** gradient of a fill layer: 0 none, 1 linear, 2 radial */
+    var grad = 0
+    var fill2 = 0xFF000000.toInt()
+    var gradAngle = 0f
 
     fun copyState(newId: Long = id): Layer {
         val l = Layer(newId, kind)
         l.name = name; l.visible = visible; l.locked = locked; l.opacity = opacity; l.blend = blend
         l.cx = cx; l.cy = cy; l.sx = sx; l.sy = sy; l.rot = rot
         l.bmp = bmp; l.text = text?.copy(); l.shape = shape?.copy(); l.fill = fill
+        l.fx = fx?.copy(); l.mask = mask; l.maskOn = maskOn; l.clip = clip; l.alphaLock = alphaLock; l.parent = parent; l.collapsed = collapsed
+        l.grad = grad; l.fill2 = fill2; l.gradAngle = gradAngle
         return l
     }
 
@@ -181,7 +208,12 @@ class Doc(var w: Int, var h: Int) {
     private fun historyBytes(): Long {
         val seen = IdentityHashMap<Bitmap, Boolean>()
         var total = 0L
-        for (s in snaps) for (l in s.layers) { val b = l.bmp ?: continue; if (seen.put(b, true) == null) total += b.byteCount.toLong() }
+        for (s in snaps) for (l in s.layers) {
+            val b = l.bmp
+            if (b != null && seen.put(b, true) == null) total += b.byteCount.toLong()
+            val m = l.mask
+            if (m != null && seen.put(m, true) == null) total += m.byteCount.toLong()
+        }
         return total
     }
 
@@ -191,6 +223,8 @@ class Doc(var w: Int, var h: Int) {
     // ---------- layers ----------
     private fun place(l: Layer, name: String, above: Boolean = true) {
         if (l.name.isEmpty()) l.name = name
+        val act = active()
+        if (act != null && l.kind != LKind.GROUP) l.parent = if (act.kind == LKind.GROUP) 0L else parentOf(act)
         val at = layers.indexOfFirst { it.id == activeId }
         if (above && at >= 0) layers.add(at + 1, l) else layers.add(l)
         activeId = l.id
@@ -242,41 +276,111 @@ class Doc(var w: Int, var h: Int) {
         return l
     }
 
+    fun addGroup(name: String): Layer {
+        val l = Layer(newId(), LKind.GROUP)
+        place(l, name)
+        l.parent = 0L
+        return l
+    }
+
+    fun addGradient(name: String, c1: Int, c2: Int): Layer {
+        val l = Layer(newId(), LKind.FILL)
+        l.fill = c1; l.fill2 = c2; l.grad = 1
+        place(l, name)
+        return l
+    }
+
+    // ---------- groups ----------
+    fun parentOf(l: Layer): Long {
+        val p = l.parent
+        if (p == 0L || l.kind == LKind.GROUP) return 0L
+        for (o in layers) if (o.id == p && o.kind == LKind.GROUP) return p
+        return 0L
+    }
+
+    /** Layers directly inside [pid] (0 = the top level), bottom to top. */
+    fun childrenOf(pid: Long): List<Layer> = layers.filter { parentOf(it) == pid }
+
+    fun groupOf(l: Layer): Layer? { val p = parentOf(l); return if (p == 0L) null else layers.firstOrNull { it.id == p } }
+
+    fun effVisible(l: Layer): Boolean = l.visible && (groupOf(l)?.visible ?: true)
+
+    /** Puts the layers with these ids into a new group (top-level layers only). */
+    fun groupLayers(ids: Collection<Long>, name: String): Layer? {
+        val sel = layers.filter { it.id in ids && it.kind != LKind.GROUP && parentOf(it) == 0L }
+        if (sel.isEmpty()) return null
+        val top = sel.maxOf { layers.indexOf(it) }
+        val g = Layer(newId(), LKind.GROUP)
+        g.name = name
+        layers.add(top + 1, g)
+        for (s in sel) s.parent = g.id
+        activeId = g.id
+        return g
+    }
+
+    fun ungroup(g: Layer) {
+        if (g.kind != LKind.GROUP) return
+        for (m in childrenOf(g.id)) m.parent = 0L
+        layers.remove(g)
+        activeId = layers.lastOrNull()?.id ?: -1L
+    }
+
     fun duplicate(src: Layer, suffix: String): Layer {
         val l = src.copyState(newId())
         l.name = src.name + suffix
-        l.cx += 24f; l.cy += 24f
+        if (src.kind != LKind.GROUP) { l.cx += 24f; l.cy += 24f }
         val at = layers.indexOf(src)
         layers.add(at + 1, l)
+        if (src.kind == LKind.GROUP) {
+            var pos = at + 2
+            for (m in childrenOf(src.id)) {
+                val c = m.copyState(newId())
+                c.parent = l.id
+                layers.add(pos++, c)
+            }
+        }
         activeId = l.id
         return l
     }
 
     fun remove(l: Layer) {
         val at = layers.indexOf(l)
+        if (l.kind == LKind.GROUP) layers.removeAll(childrenOf(l.id).toSet())
         layers.remove(l)
-        activeId = layers.getOrNull(min(at, layers.size - 1))?.id ?: -1L
+        activeId = layers.getOrNull(min(max(0, at), layers.size - 1))?.id ?: -1L
     }
 
+    /** Moves the layer one step among the layers of the same level (top level or the same group). */
     fun move(l: Layer, up: Boolean) {
-        val at = layers.indexOf(l)
-        val to = if (up) at + 1 else at - 1
-        if (at < 0 || to < 0 || to >= layers.size) return
-        layers.removeAt(at); layers.add(to, l)
+        val pid = parentOf(l)
+        val sib = layers.filter { parentOf(it) == pid }
+        val si = sib.indexOf(l)
+        val ti = if (up) si + 1 else si - 1
+        if (si < 0 || ti < 0 || ti >= sib.size) return
+        val o = sib[ti]
+        val a = layers.indexOf(l); val b = layers.indexOf(o)
+        layers[a] = o; layers[b] = l
     }
 
-    /** Merges [l] into the layer below it (the result is a drawing layer the size of the canvas). */
+    /** Merges [l] into the layer below it on the same level (the result is a drawing layer the size of the canvas). */
     fun mergeDown(l: Layer, name: String): Boolean {
-        val at = layers.indexOf(l)
-        if (at <= 0) return false
-        val below = layers[at - 1]
+        val pid = parentOf(l)
+        val sib = layers.filter { parentOf(it) == pid }
+        val si = sib.indexOf(l)
+        if (si <= 0) return false
+        val below = sib[si - 1]
         val out = Bitmap.createBitmap(max(1, w), max(1, h), Bitmap.Config.ARGB_8888)
         val c = Canvas(out)
-        ImgRender.drawLayer(c, this, below, null)
-        ImgRender.drawLayer(c, this, l, null)
+        ImgRender.full = true
+        try {
+            ImgRender.drawLayer(c, this, below, null)
+            ImgRender.drawLayer(c, this, l, null)
+        } finally { ImgRender.full = false }
         val m = Layer(newId(), LKind.DRAW)
-        m.bmp = out; m.name = name; m.cx = w / 2f; m.cy = h / 2f
-        layers.removeAt(at); layers.removeAt(at - 1); layers.add(at - 1, m)
+        m.bmp = out; m.name = name; m.cx = w / 2f; m.cy = h / 2f; m.parent = pid
+        val at = layers.indexOf(below)
+        for (x in listOf(l, below)) { if (x.kind == LKind.GROUP) layers.removeAll(childrenOf(x.id).toSet()); layers.remove(x) }
+        layers.add(min(at, layers.size), m)
         activeId = m.id
         return true
     }
@@ -284,7 +388,8 @@ class Doc(var w: Int, var h: Int) {
     /** Flattens every visible layer into one image layer (the background colour stays a canvas setting). */
     fun flatten(name: String) {
         val out = Bitmap.createBitmap(max(1, w), max(1, h), Bitmap.Config.ARGB_8888)
-        ImgRender.drawDoc(Canvas(out), this, false, null)
+        ImgRender.full = true
+        try { ImgRender.drawDoc(Canvas(out), this, false, null) } finally { ImgRender.full = false }
         val m = Layer(newId(), LKind.IMAGE)
         m.bmp = out; m.name = name; m.cx = w / 2f; m.cy = h / 2f
         layers.clear(); layers.add(m)
@@ -347,8 +452,18 @@ class Doc(var w: Int, var h: Int) {
 
 object ImgRender {
     private val bmpPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val maskPaint = Paint(Paint.FILTER_BITMAP_FLAG).also { it.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
 
-    class Stroke(val layerId: Long, val tmp: Bitmap, val opacity: Float, val erase: Boolean)
+    /** true = effects are computed at full resolution right now (export, merge); false = cached previews */
+    @Volatile var full = false
+    /** true while the Before/After button is held: effects are skipped */
+    @Volatile var noFx = false
+
+    /**
+     * Live brush stroke: [tmp] is the stroke itself, [clip] limits it to the selection (layer coordinates), [lock] keeps the
+     * transparency of the layer (alpha lock), [replace] is a complete preview bitmap of the layer (retouch brushes).
+     */
+    class Stroke(val layerId: Long, val tmp: Bitmap?, val opacity: Float, val erase: Boolean, val clip: Bitmap? = null, val lock: Boolean = false, val replace: Bitmap? = null)
 
     fun blendMode(b: Int): PorterDuff.Mode? = when (b) {
         1 -> PorterDuff.Mode.MULTIPLY
@@ -364,19 +479,29 @@ object ImgRender {
         LKind.IMAGE, LKind.DRAW -> PointF(l.bmp?.width?.toFloat() ?: 1f, l.bmp?.height?.toFloat() ?: 1f)
         LKind.TEXT -> { val b = TextRender.build(l.text!!); PointF(b.w, b.h) }
         LKind.SHAPE -> PointF(l.shape!!.w, l.shape!!.h)
-        LKind.FILL -> PointF(doc.w.toFloat(), doc.h.toFloat())
+        LKind.FILL, LKind.GROUP -> PointF(doc.w.toFloat(), doc.h.toFloat())
     }
 
     /** Layer coordinates -> document coordinates. */
     fun matrix(l: Layer, doc: Doc): Matrix {
         val s = size(l, doc)
         val m = Matrix()
-        if (l.kind == LKind.FILL) return m
+        if (l.kind == LKind.FILL || l.kind == LKind.GROUP) return m
         m.postTranslate(-s.x / 2f, -s.y / 2f)
         m.postScale(l.sx, l.sy)
         m.postRotate(l.rot)
         m.postTranslate(l.cx, l.cy)
         return m
+    }
+
+    fun gradShader(kind: Int, c1: Int, c2: Int, angle: Float, w: Float, h: Float): Shader? {
+        if (kind == 0) return null
+        val cx = w / 2f; val cy = h / 2f
+        if (kind == 2) return RadialGradient(cx, cy, max(1f, hypot(cx, cy)), c1, c2, Shader.TileMode.CLAMP)
+        val rad = angle * PI.toFloat() / 180f
+        val dx = cos(rad); val dy = sin(rad)
+        val half = (abs(w * dx) + abs(h * dy)) / 2f
+        return LinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half, c1, c2, Shader.TileMode.CLAMP)
     }
 
     /** Draws the whole document into [c] (document coordinates). */
@@ -386,7 +511,40 @@ object ImgRender {
             val p = Paint(); p.color = doc.bg
             c.drawRect(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), p)
         }
-        for (l in doc.layers) if (l.visible) drawLayer(c, doc, l, stroke)
+        drawList(c, doc, doc.childrenOf(0L), stroke)
+        c.restoreToCount(sc)
+    }
+
+    private fun drawList(c: Canvas, doc: Doc, list: List<Layer>, stroke: Stroke?) {
+        var i = 0
+        while (i < list.size) {
+            val l = list[i]
+            var j = i + 1
+            val fol = ArrayList<Layer>()
+            while (j < list.size && list[j].clip) { fol.add(list[j]); j++ }
+            if (l.visible) {
+                if (fol.none { it.visible }) drawLayer(c, doc, l, stroke) else drawClipped(c, doc, l, fol, stroke)
+            }
+            i = j
+        }
+    }
+
+    /** A layer together with the layers that are clipped to it. */
+    private fun drawClipped(c: Canvas, doc: Doc, base: Layer, fol: List<Layer>, stroke: Stroke?) {
+        val lp = Paint()
+        lp.alpha = (base.opacity * 255f).roundToInt().coerceIn(0, 255)
+        blendMode(base.blend)?.let { lp.xfermode = PorterDuffXfermode(it) }
+        val sc = c.saveLayer(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), lp)
+        drawContent(c, doc, base, stroke)
+        for (f in fol) {
+            if (!f.visible) continue
+            val fp = Paint()
+            fp.alpha = (f.opacity * 255f).roundToInt().coerceIn(0, 255)
+            fp.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+            val s2 = c.saveLayer(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), fp)
+            drawContent(c, doc, f, stroke)
+            c.restoreToCount(s2)
+        }
         c.restoreToCount(sc)
     }
 
@@ -400,41 +558,76 @@ object ImgRender {
             if (mode != null) lp.xfermode = PorterDuffXfermode(mode)
             sc = c.saveLayer(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), lp)
         }
-        if (l.kind == LKind.FILL) {
-            val p = Paint(); p.color = l.fill
-            c.drawRect(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), p)
-        } else {
-            c.save()
-            c.concat(matrix(l, doc))
-            when (l.kind) {
-                LKind.IMAGE, LKind.DRAW -> drawBitmapLayer(c, l, stroke)
-                LKind.TEXT -> TextRender.draw(c, l.text!!)
-                LKind.SHAPE -> ShapeRender.draw(c, l.shape!!)
-                else -> {}
-            }
-            c.restore()
-        }
+        drawContent(c, doc, l, stroke)
         if (sc >= 0) c.restoreToCount(sc)
+    }
+
+    /** The layer itself (mask included) without its opacity and blend mode. */
+    private fun drawContent(c: Canvas, doc: Doc, l: Layer, stroke: Stroke?) {
+        when (l.kind) {
+            LKind.FILL -> {
+                val p = Paint(); p.color = l.fill
+                p.shader = gradShader(l.grad, l.fill, l.fill2, l.gradAngle, doc.w.toFloat(), doc.h.toFloat())
+                c.drawRect(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), p)
+            }
+            LKind.GROUP -> {
+                val sc = c.saveLayer(0f, 0f, doc.w.toFloat(), doc.h.toFloat(), null)
+                drawList(c, doc, doc.childrenOf(l.id), stroke)
+                c.restoreToCount(sc)
+            }
+            else -> {
+                c.save()
+                c.concat(matrix(l, doc))
+                val b = l.bmp
+                val mk = l.mask
+                if (b != null && mk != null && l.maskOn) {
+                    val s2 = c.saveLayer(0f, 0f, b.width.toFloat(), b.height.toFloat(), null)
+                    drawBitmapLayer(c, l, stroke)
+                    c.drawBitmap(mk, null, RectF(0f, 0f, b.width.toFloat(), b.height.toFloat()), maskPaint)
+                    c.restoreToCount(s2)
+                } else when (l.kind) {
+                    LKind.IMAGE, LKind.DRAW -> drawBitmapLayer(c, l, stroke)
+                    LKind.TEXT -> TextRender.draw(c, l.text!!)
+                    LKind.SHAPE -> ShapeRender.draw(c, l.shape!!)
+                    else -> {}
+                }
+                c.restore()
+            }
+        }
     }
 
     private fun drawBitmapLayer(c: Canvas, l: Layer, stroke: Stroke?) {
         val b = l.bmp ?: return
+        val fx = l.fx
+        var src: Bitmap = b
+        var temp = false
+        if (fx != null && !noFx && !fx.isIdentity) {
+            if (full) { src = FxEngine.process(b, fx, 0); temp = true } else src = FxCache.get(l.id, b, fx) ?: b
+        }
+        val bounds = RectF(0f, 0f, b.width.toFloat(), b.height.toFloat())
+        fun drawSrc() { if (src === b) c.drawBitmap(b, 0f, 0f, bmpPaint) else c.drawBitmap(src, null, bounds, bmpPaint) }
         if (stroke != null && stroke.layerId == l.id) {
-            if (stroke.erase) {
-                val s2 = c.saveLayer(0f, 0f, b.width.toFloat(), b.height.toFloat(), null)
-                c.drawBitmap(b, 0f, 0f, bmpPaint)
-                val ep = Paint(Paint.FILTER_BITMAP_FLAG)
-                ep.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
-                ep.alpha = (stroke.opacity * 255f).roundToInt().coerceIn(0, 255)
-                c.drawBitmap(stroke.tmp, 0f, 0f, ep)
+            val rp = stroke.replace
+            val tmp = stroke.tmp
+            if (rp != null) c.drawBitmap(rp, 0f, 0f, bmpPaint)
+            else if (tmp != null) {
+                val s2 = c.saveLayer(bounds, null)
+                drawSrc()
+                val sp = Paint(Paint.FILTER_BITMAP_FLAG)
+                sp.alpha = (stroke.opacity * 255f).roundToInt().coerceIn(0, 255)
+                if (stroke.erase) sp.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+                else if (stroke.lock) sp.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+                val s3 = c.saveLayer(bounds, sp)
+                c.drawBitmap(tmp, 0f, 0f, null)
+                if (stroke.clip != null) {
+                    val dp = Paint(Paint.FILTER_BITMAP_FLAG); dp.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+                    c.drawBitmap(stroke.clip, null, bounds, dp)
+                }
+                c.restoreToCount(s3)
                 c.restoreToCount(s2)
-            } else {
-                c.drawBitmap(b, 0f, 0f, bmpPaint)
-                val ap = Paint(Paint.FILTER_BITMAP_FLAG)
-                ap.alpha = (stroke.opacity * 255f).roundToInt().coerceIn(0, 255)
-                c.drawBitmap(stroke.tmp, 0f, 0f, ap)
-            }
-        } else c.drawBitmap(b, 0f, 0f, bmpPaint)
+            } else drawSrc()
+        } else drawSrc()
+        if (temp) src.recycle()
     }
 
     /** Colour of the finished picture at a document point (the checkerboard is not included). */
@@ -450,6 +643,16 @@ object ImgRender {
         return px
     }
 
+    /** One layer alone, in document coordinates, on a transparent bitmap the size of the canvas. */
+    fun renderLayer(doc: Doc, l: Layer): Bitmap {
+        val out = Bitmap.createBitmap(max(1, doc.w), max(1, doc.h), Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val o = full
+        full = true
+        try { drawContent(c, doc, l, null) } finally { full = o }
+        return out
+    }
+
     /** Corners of the layer in document coordinates (top-left, top-right, bottom-right, bottom-left). */
     fun corners(l: Layer, doc: Doc): FloatArray {
         val s = size(l, doc)
@@ -460,7 +663,7 @@ object ImgRender {
 
     /** Is the document point on the layer (for bitmaps: on a visible pixel)? */
     fun hit(l: Layer, doc: Doc, x: Float, y: Float): Boolean {
-        if (l.kind == LKind.FILL) return false
+        if (l.kind == LKind.FILL || l.kind == LKind.GROUP) return false
         val inv = Matrix()
         if (!matrix(l, doc).invert(inv)) return false
         val p = floatArrayOf(x, y)
@@ -552,6 +755,7 @@ object ShapeRender {
     fun draw(c: Canvas, s: ShapeSpec) {
         val fp = Paint(Paint.ANTI_ALIAS_FLAG)
         fp.style = Paint.Style.FILL; fp.color = s.fill
+        fp.shader = ImgRender.gradShader(s.grad, s.fill, s.fill2, s.gradAngle, s.w, s.h)
         val sw = if ((s.kind == 3 || s.kind == 4) && s.strokeW < 2f) 6f else s.strokeW
         val sp = Paint(Paint.ANTI_ALIAS_FLAG)
         sp.style = Paint.Style.STROKE; sp.color = s.stroke; sp.strokeWidth = sw
