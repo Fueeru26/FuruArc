@@ -8,7 +8,7 @@ import java.util.zip.Adler32
 
 /**
  * Kirikiroid2 patch for classic KiriKiri (KiriKiri 2) games: every XP3 archive is rewritten as a plain archive
- * (the per-file XOR key is removed), and the Windows-only signature check (sigcheck.dll in release.ks) is taken out.
+ * (the per-file XOR key is removed), and the Windows-only signature check (sigcheck.dll in release.ks) and the "<exe name>.cf" existence check are taken out.
  *
  * The key is detected with the Adler-32 checksum stored in the archive index, which is the checksum of the PLAIN data:
  * the right mode is the one where the decrypted data matches it (no encryption, the low byte of the file's own Adler-32,
@@ -127,6 +127,20 @@ object KrkrPatch {
         return t.bom + RELEASE_KS.toByteArray(t.charset)
     }
 
+    private val CF_CHECK = Regex("""Storages\.chopStorageExt\(\s*System\.exeName\s*\)\s*\+\s*(["'])\.cf\1""")
+
+    /**
+     * Some games refuse to start when "<exe name>.cf" is missing. Kirikiroid2 has no exe name, so the check always fails.
+     * The path is replaced by one that exists (startup.tjs); the .cf file is only tested for existence by these scripts.
+     * null = nothing to change.
+     */
+    fun patchCfCheck(b: ByteArray): ByteArray? {
+        val t = decode(b) ?: return null
+        if (!CF_CHECK.containsMatchIn(t.s)) return null
+        val s2 = CF_CHECK.replace(t.s) { "\"startup.tjs\" /* FuruArc: .cf check skipped */" }
+        return t.bom + s2.toByteArray(t.charset)
+    }
+
     private val DLL = Regex("""([A-Za-z0-9_\-]+)\.(dll|tpm)""", RegexOption.IGNORE_CASE)
 
     /** Plugin files a script still asks for (commented lines are ignored). */
@@ -195,7 +209,10 @@ object KrkrPatch {
                     if (low.substringAfterLast('/') == "release.ks") {
                         patchReleaseKs(bytes)?.let { bytes = it; f.writeBytes(it); patched.add(e.name); changed = true }
                     }
-                    if (ext == "ks" || ext == "tjs") scanPlugins(bytes, plugins)
+                    if (ext == "ks" || ext == "tjs") {
+                        patchCfCheck(bytes)?.let { bytes = it; f.writeBytes(it); patched.add(e.name); changed = true }
+                        scanPlugins(bytes, plugins)
+                    }
                 }
                 if (!changed && stored != null) orig[e.name] = stored
                 files.add(f)
