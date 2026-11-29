@@ -59,6 +59,12 @@ object KrkrPatch {
         return bo.toByteArray()
     }
 
+    /**
+     * The "$$$ This is a protected archive. $$$ ..." entry that some publishers put first in an XP3: its size and checksum are
+     * deliberately wrong (a decoy for extraction tools). It is not a game file, so it is skipped when detecting the key and not copied.
+     */
+    fun isDecoy(e: Entry): Boolean = e.name.startsWith("\$\$\$ This is a protected archive")
+
     /** null = not recognised, 0 = not encrypted, [Xp3Format.ADLER_KEY] = per-file key, 1..255 = one XOR byte for all files. */
     fun detectMode(src: RandomSource, entries: List<Entry>): Int? {
         var cand = entries.filter { it.size in 16..262144 && Xp3Format.expectedChecksum(it) != null }
@@ -186,7 +192,9 @@ object KrkrPatch {
         tmpDir.deleteRecursively()
         tmpDir.mkdirs()
         try {
-            val entries = Xp3Format.list(src, Options())
+            val all = Xp3Format.list(src, Options())
+            val decoys = all.count { isDecoy(it) }
+            val entries = all.filterNot { isDecoy(it) }
             if (entries.isEmpty()) {
                 // an empty archive is copied as it is
                 outFile.outputStream().use { o ->
@@ -203,6 +211,7 @@ object KrkrPatch {
                 ?: return ArchiveResult(name, entries.size, "?", emptyList(), 0, 0, "unknown encryption")
             val key = if (mode == 0) null else mode
             val patched = ArrayList<String>()
+            if (decoys > 0) patched.add("protected-archive decoy x$decoys")
             val orig = HashMap<String, Long>()
             var bad = 0
             val files = ArrayList<File>()

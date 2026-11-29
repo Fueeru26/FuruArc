@@ -47,7 +47,7 @@ fun KrkrPatchScreen(z: Boolean = false, onBack: () -> Unit) {
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) {
             item { PickerCard(AppIcons.Folder, c.pickIn, st.inName, AppIcons.Folder) { if (!st.running) pickIn.launch(null) } }
             item { PickerCard(AppIcons.Folder, c.pickOut, st.outName, AppIcons.Folder) { if (!st.running) pickOut.launch(null) } }
-            item { Hint(if (z) c.zHint else c.hint) }
+            item { DetailHint(if (z) c.zHint else c.hint) }
             item { PrimaryButton(c.start, st.inName != null && st.outName != null && !st.running) { jobs.start() } }
             st.error?.let { e -> item { ErrorCard(e) } }
             if (st.running) {
