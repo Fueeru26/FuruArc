@@ -145,6 +145,29 @@ object KrkrPatch {
         return t.bom + RELEASE_KS.toByteArray(t.charset)
     }
 
+    private const val AFTERINIT_ORIG = "AfterInit_k2orig.tjs"
+
+    /**
+     * Replaces sysscn/AfterInit.tjs (the original is kept as AfterInit_k2orig.tjs and run from here). Kirikiroid2 throws
+     * "Not a function or invalid method/property type" inside resetSysArgRadioMenuParent (it indexes kag[] with a void menu name),
+     * which stops the game at start. The helper only arranges Windows menu items, so an error in it is logged and skipped.
+     */
+    private val AFTERINIT_WRAP = """// FuruArc: Kirikiroid2 fix. The original script is AfterInit_k2orig.tjs.
+(function () {
+	var orig = global.resetSysArgRadioMenuParent;
+	if (typeof orig == "Object") {
+		global.resetSysArgRadioMenuParent = function (*) {
+			try {
+				return (orig incontextof this)(*);
+			} catch (e) {
+				Debug.message("resetSysArgRadioMenuParent skipped: " + e.message);
+			}
+		};
+	}
+})();
+Scripts.execStorage("AfterInit_k2orig.tjs");
+"""
+
     private val CF_CHECK = Regex("""Storages\.chopStorageExt\(\s*System\.exeName\s*\)\s*\+\s*(["'])\.cf\1""")
 
     /**
@@ -188,6 +211,7 @@ object KrkrPatch {
         plugins: MutableMap<String, Int>,
         progress: (done: Int, total: Int, file: String) -> Unit,
         cancelled: () -> Boolean,
+        z: Boolean = false,
     ): ArchiveResult {
         tmpDir.deleteRecursively()
         tmpDir.mkdirs()
@@ -239,16 +263,32 @@ object KrkrPatch {
                 if (!changed && stored != null) orig[e.name] = stored
                 files.add(f)
             }
+            val names = entries.map { it.name }.toMutableList()
+            if (z) {
+                // KiriKiri Z games: wrap the failing menu helper so that a Kirikiroid2 menu error does not stop the game
+                val ai = names.indexOfFirst { it.lowercase() == "sysscn/afterinit.tjs" }
+                if (ai >= 0) {
+                    val oldName = names[ai]
+                    val newName = oldName.substringBeforeLast('/', "") .let { if (it.isEmpty()) "" else "$it/" } + AFTERINIT_ORIG
+                    names[ai] = newName
+                    orig.remove(oldName)?.let { orig[newName] = it }
+                    val wf = File(tmpDir, "afterinit_wrap.bin")
+                    wf.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + AFTERINIT_WRAP.toByteArray(Charsets.UTF_16LE))
+                    files.add(wf)
+                    names.add(oldName)
+                    patched.add("$oldName (Kirikiroid2 menu fix)")
+                }
+            }
             val mediaCount = entries.count { it.name.substringAfterLast('.', "").lowercase() in MEDIA }
             val compress = mediaCount * 2 < entries.size
-            val inputs = entries.indices.map { i -> PackInput(entries[i].name, files[i].length()) { files[i].inputStream() } }
+            val inputs = names.indices.map { i -> PackInput(names[i], files[i].length()) { files[i].inputStream() } }
             Xp3Format.pack(inputs, outFile, Options(compress = compress, extra = mapOf("level" to "6"))) { d, t, n -> progress(d, t, n) }
 
             // read the new archive back and compare every file with the checksum of the original
             var badOut = 0
             FileSource(outFile).use { s2 ->
                 val back = Xp3Format.list(s2, Options())
-                if (back.size != entries.size) return ArchiveResult(name, entries.size, modeName(mode), patched, bad, outFile.length(), "entry count differs")
+                if (back.size != names.size) return ArchiveResult(name, entries.size, modeName(mode), patched, bad, outFile.length(), "entry count differs")
                 for (e in back) {
                     if (cancelled()) throw java.util.concurrent.CancellationException()
                     val sink = AdlerSink(null)

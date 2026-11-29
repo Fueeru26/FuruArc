@@ -32,12 +32,12 @@ data class KrkrPatchState(
 )
 
 /** Kirikiroid2 patch for classic KiriKiri games (see [KrkrPatch]): converts every XP3 of a game folder into a plain XP3 in another folder. */
-object KrkrPatchJobs : KrkrJobRunner("krkrpatch")
+object KrkrPatchJobs : KrkrJobRunner("krkrpatch", false)
 
 /** Kirikiroid2 patch for KiriKiri Z games: same conversion; archives that use Hxv4 are recognised and reported. */
-object KrkrZJobs : KrkrJobRunner("krkrz")
+object KrkrZJobs : KrkrJobRunner("krkrz", true)
 
-open class KrkrJobRunner(private val workName: String) {
+open class KrkrJobRunner(private val workName: String, private val z: Boolean) {
     private val _state = MutableStateFlow(KrkrPatchState())
     val state: StateFlow<KrkrPatchState> = _state.asStateFlow()
     private var job: Job? = null
@@ -111,6 +111,7 @@ open class KrkrJobRunner(private val workName: String) {
                                 src, r.path, outFile, File(work, "tmp"), plugins,
                                 { d, t, f -> _state.update { s -> s.copy(label = r.path + " (" + (d + 1).coerceAtMost(t) + "/" + t + ") " + f.substringAfterLast('/')) } },
                                 { !ctx.isActive },
+                                z,
                             )
                         }
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
