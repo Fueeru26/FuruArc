@@ -151,7 +151,7 @@ object KrkrPatch {
      * Replaces sysscn/AfterInit.tjs (the original is kept as AfterInit_k2orig.tjs and run from here). Kirikiroid2 throws
      * "Not a function or invalid method/property type" inside resetSysArgRadioMenuParent (it indexes kag[] with a void menu name),
      * which stops the game at start. The helper only arranges Windows menu items, so an error in it is logged and skipped.
-     * WIN32Dialog.MB_YESNO / messageBox (voice index repair prompt etc.) come from a Windows plugin and are replaced by constants and a messageBox that answers Yes / OK.
+     * WIN32Dialog.MB_YESNO / messageBox (voice index repair prompt etc.) come from a Windows plugin and are replaced by constants and a messageBox that answers Yes / OK. registerHotKey / unregisterHotKey (print-screen hotkey) are stubbed to succeed.
      */
     private val AFTERINIT_WRAP = """// FuruArc: Kirikiroid2 fix. The original script is AfterInit_k2orig.tjs.
 (function () {
@@ -187,6 +187,18 @@ object KrkrPatch {
 			}
 		} catch (ex) {
 			Debug.message("WIN32Dialog.messageBox not set: " + ex.message);
+		}
+	}
+	// 3) global hotkeys (print screen) exist only on Windows: pretend the registration worked
+	var targets = [global.kag, global.Window, global.KAGWindow];
+	for (var j = 0; j < targets.count; j++) {
+		var t = targets[j];
+		if (typeof t != "Object") continue;
+		try {
+			t.registerHotKey = function (*) { return true; };
+			t.unregisterHotKey = function (*) { return true; };
+		} catch (ex) {
+			Debug.message("registerHotKey not set: " + ex.message);
 		}
 	}
 })();
