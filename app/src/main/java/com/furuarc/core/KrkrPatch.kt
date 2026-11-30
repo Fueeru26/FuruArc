@@ -152,6 +152,7 @@ object KrkrPatch {
      * "Not a function or invalid method/property type" inside resetSysArgRadioMenuParent (it indexes kag[] with a void menu name),
      * which stops the game at start. The helper only arranges Windows menu items, so an error in it is logged and skipped.
      * WIN32Dialog.MB_YESNO / messageBox (voice index repair prompt etc.) come from a Windows plugin and are replaced by constants and a messageBox that answers Yes / OK. registerHotKey / unregisterHotKey (print-screen hotkey) are stubbed to succeed.
+     * Scripts.loadDataPack / saveDataPack / makeDataPackDigest (KiriKiri Z only) get stand-ins, backed by the .pbd -> .k2.tjs copies this patch adds. If the global SystemAction (normally created by KAGWindow_createMenus when the window opens) is missing, it is created the same way before the original script runs.
      */
     private val AFTERINIT_WRAP = """// FuruArc: Kirikiroid2 fix. The original script is AfterInit_k2orig.tjs.
 (function () {
@@ -199,6 +200,67 @@ object KrkrPatch {
 			t.unregisterHotKey = function (*) { return true; };
 		} catch (ex) {
 			Debug.message("registerHotKey not set: " + ex.message);
+		}
+	}
+	// 5) Scripts.loadDataPack / saveDataPack / makeDataPackDigest exist only in KiriKiri Z. Packed data (.pbd) was converted to "<name>.k2.tjs" by this patch; data the game saves is written as text
+	try {
+		global.FuruArcPackLog = "";
+		if (typeof Scripts.loadDataPack == "undefined") {
+			Scripts.loadDataPack = function (name, opt) {
+				try {
+					var f = name + ".k2.tjs";
+					var p = "";
+					if (Storages.isExistentStorage(f)) p = f;
+					else if (Storages.isExistentStorage("uipsd/" + f)) p = "uipsd/" + f;
+					else if (Storages.isExistentStorage(System.exePath + "uipsd/" + f)) p = System.exePath + "uipsd/" + f;
+					else if (Storages.isExistentStorage(System.exePath + f)) p = System.exePath + f;
+					if (p != "") {
+						var r = Scripts.evalStorage(p);
+						global.FuruArcPackLog += name + "=ok ";
+						return r;
+					}
+					global.FuruArcPackLog += name + "=no-k2 ";
+					Debug.message("loadDataPack: no converted copy (" + f + ") for " + name);
+				} catch (ex) {
+					global.FuruArcPackLog += name + "=ERR(" + ex.message.substring(0, 40) + ") ";
+					Debug.message("loadDataPack failed: " + name + ": " + ex.message);
+				}
+				// failed: PSD-style callers (they pass an options object) read .count of the result, so give them an empty array
+				if (typeof opt == "Object") return [];
+			};
+		}
+		if (typeof Scripts.saveDataPack == "undefined") {
+			Scripts.saveDataPack = function (name, obj, opt) {
+				try {
+					obj.saveStruct(name);
+				} catch (ex) {
+					Debug.message("saveDataPack failed: " + name + ": " + ex.message);
+				}
+			};
+		}
+		if (typeof Scripts.makeDataPackDigest == "undefined") {
+			Scripts.makeDataPackDigest = function (*) { return 0; };
+		}
+	} catch (ex) {
+		Debug.message("Scripts.loadDataPack not set: " + ex.message);
+	}
+	// 4) SystemAction is created by KAGWindow_createMenus when the window opens; if it is missing here, create it the same way
+	if (typeof global.SystemAction != "Object") {
+		Debug.message("FuruArc: SystemAction missing (class: " + typeof global.SystemActionClass + ", kag: " + typeof global.kag + ", createMenus: " + typeof global.KAGWindow_createMenus + ")");
+		try {
+			if (typeof global.KAGWindow_createMenus == "Object" && typeof global.kag == "Object") (global.KAGWindow_createMenus incontextof global.kag)();
+		} catch (ex) {
+			Debug.message("KAGWindow_createMenus failed: " + ex.message);
+		}
+		if (typeof global.SystemAction != "Object" && typeof global.SystemActionClass == "Object" && typeof global.kag == "Object") {
+			try {
+				var sa = new global.SystemActionClass(global.kag);
+				global.kag.systemActionInstance = sa;
+				global.SystemAction = sa;
+				if (typeof global.kag.add == "Object") global.kag.add(sa);
+			} catch (ex) {
+				Debug.message("SystemAction not created: " + ex.message);
+			}
 		}
 	}
 })();
@@ -315,6 +377,20 @@ Scripts.execStorage("AfterInit_k2orig.tjs");
                     names.add(oldName)
                     patched.add("$oldName (Kirikiroid2 menu fix)")
                 }
+                // packed UI data (.pbd, "TJS/ns0"): Kirikiroid2 has no Scripts.loadDataPack, so every file also gets a TJS copy "<name>.k2.tjs"
+                var pbdN = 0
+                for ((i, e) in entries.withIndex()) {
+                    if (!e.name.lowercase().endsWith(".pbd")) continue
+                    val pf = files[i]
+                    if (pf.length() > 8L * 1024 * 1024) continue
+                    val t = PbdConvert.toTjs(pf.readBytes()) ?: continue
+                    val cf = File(tmpDir, "pbd_$i.bin")
+                    cf.writeBytes(byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + t.toByteArray(Charsets.UTF_16LE))
+                    files.add(cf)
+                    names.add(e.name + ".k2.tjs")
+                    pbdN++
+                }
+                if (pbdN > 0) patched.add("packed data (.pbd) -> TJS x$pbdN")
             }
             val mediaCount = entries.count { it.name.substringAfterLast('.', "").lowercase() in MEDIA }
             val compress = mediaCount * 2 < entries.size

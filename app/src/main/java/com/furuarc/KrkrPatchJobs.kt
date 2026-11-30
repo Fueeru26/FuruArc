@@ -3,6 +3,7 @@ package com.furuarc
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.furuarc.core.KrkrPatch
+import com.furuarc.core.PbdConvert
 import com.furuarc.settings.Lang
 import com.furuarc.storage.ChannelSource
 import com.furuarc.storage.TreeWriter
@@ -75,12 +76,28 @@ open class KrkrJobRunner(private val workName: String, private val z: Boolean) {
                     val did = c.getString(0) ?: continue
                     val nm = c.getString(1) ?: continue
                     if (c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) dirs.add(Pair(did, nm))
-                    else if (nm.lowercase().endsWith(".xp3")) out.add(Ref(prefix + nm, DocumentsContract.buildDocumentUriUsingTree(root, did)))
+                    else if (nm.lowercase().endsWith(".xp3") || (z && nm.lowercase().endsWith(".pbd"))) out.add(Ref(prefix + nm, DocumentsContract.buildDocumentUriUsingTree(root, did)))
                 }
             }
             for ((d, n) in dirs) walk(d, "$prefix$n/")
         }
         walk(DocumentsContract.getTreeDocumentId(root), "")
+    }
+
+    /** Loose packed data file (.pbd) of a KiriKiri Z game: writes "<name>.k2.tjs" next to it in the output folder. */
+    private fun convertPbd(r: Ref, writer: TreeWriter): KrkrPatch.ArchiveResult {
+        return try {
+            val bytes = Engine.app.contentResolver.openInputStream(r.uri)?.use { it.readBytes() } ?: throw java.io.IOException("open")
+            if (bytes.size > 8 * 1024 * 1024) return KrkrPatch.ArchiveResult(r.path, 1, "pbd", listOf("skipped (too large)"), 0, 0, null)
+            val t = PbdConvert.toTjs(bytes)
+                ?: return KrkrPatch.ArchiveResult(r.path, 1, "pbd", listOf("not converted (encrypted or unknown format)"), 0, 0, null)
+            val data = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + t.toByteArray(Charsets.UTF_16LE)
+            val o = writer.open(r.path + ".k2.tjs") ?: throw java.io.IOException("output")
+            o.stream.use { it.write(data) }
+            KrkrPatch.ArchiveResult(r.path, 1, "pbd", listOf("-> " + r.path.substringAfterLast('/') + ".k2.tjs"), 0, data.size.toLong(), null)
+        } catch (e: Exception) {
+            KrkrPatch.ArchiveResult(r.path, 1, "pbd", emptyList(), 0, 0, e.message ?: e.javaClass.simpleName)
+        }
     }
 
     fun start() {
@@ -103,6 +120,11 @@ open class KrkrJobRunner(private val workName: String, private val z: Boolean) {
                 for ((i, r) in refs.withIndex()) {
                     ctx.ensureActive()
                     _state.update { it.copy(step = i, label = r.path) }
+                    if (r.path.lowercase().endsWith(".pbd")) {
+                        results.add(convertPbd(r, writer))
+                        _state.update { it.copy(results = results.toList()) }
+                        continue
+                    }
                     val outFile = File(work, "out.xp3")
                     val res = try {
                         val pfd = Engine.app.contentResolver.openFileDescriptor(r.uri, "r") ?: throw java.io.IOException("open")
