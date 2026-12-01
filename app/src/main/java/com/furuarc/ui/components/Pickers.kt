@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 fun rememberFolderPicker(onPicked: (Uri) -> Unit): ManagedActivityResultLauncher<Uri?, Uri?> =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> if (uri != null) onPicked(uri) }
 
-/** Single file picker (SAF document). [onPicked] runs only when the user actually chose a file. Start it with `launch(arrayOf("*/*"))`. */
+/** Single file picker (SAF document). [onPicked] runs only when the user actually chose a file. Start it with launch() and an array of MIME types. */
 @Composable
 fun rememberFilePicker(onPicked: (Uri) -> Unit): ManagedActivityResultLauncher<Array<String>, Uri?> =
     rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) onPicked(uri) }
