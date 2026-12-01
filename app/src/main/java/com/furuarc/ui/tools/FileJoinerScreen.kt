@@ -38,6 +38,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.core.common.formatFileSize
 
 /** Folder contents: files and subfolders. [dir] = path relative to the parent folder ("" = the selected folder). */
 internal fun listFolder(ctx: Context, tree: Uri, recursive: Boolean): List<RenEntry> {
@@ -254,7 +255,7 @@ fun FileJoinerScreen(onBack: () -> Unit) {
                             allOk = false
                             lines.add(f.joinLineBad(name, ver))
                         } else {
-                            lines.add(f.joinLineOk(name, fmtBytes(r.bytes), ver))
+                            lines.add(f.joinLineOk(name, formatFileSize(r.bytes), ver))
                         }
                     } catch (e: Throwable) {
                         allOk = false
@@ -285,7 +286,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                 item {
                     val first = manual.names[manual.check.order[0]]
                     val last = manual.names[manual.check.order[manual.check.order.size - 1]]
-                    Hint(f.joinInfo(manual.check.order.size, fmtBytes(manual.check.total), first, last))
+                    Hint(f.joinInfo(manual.check.order.size, formatFileSize(manual.check.total), first, last))
                 }
                 if (manual.check.startWarn) item { Text(f.startWarn, color = WarnColor, fontSize = 13.sp, lineHeight = 19.sp) }
                 if (manual.sumName != null) item { Text(f.sumFound(manual.sumName), color = OkColor, fontSize = 13.sp, lineHeight = 19.sp) }
@@ -301,7 +302,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                         AppCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(set.base, color = p.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(f.joinSetInfo(set.names.size, fmtBytes(set.sizes.sum())), color = p.muted, fontSize = 13.sp)
+                                Text(f.joinSetInfo(set.names.size, formatFileSize(set.sizes.sum())), color = p.muted, fontSize = 13.sp)
                                 val pr = problemOf(set.check)
                                 if (pr != null) {
                                     Text(pr, color = ErrColor, fontSize = 13.sp, lineHeight = 18.sp)

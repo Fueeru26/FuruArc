@@ -83,7 +83,7 @@ object ShiinaRioFormat : ArchiveFormat {
         // nearer to the header wins (a wrong XOR gives huge offsets).
         val plain = parse(raw, indexOff, cs)
         val x = raw.copyOf()
-        val bb = ByteBuffer.wrap(x).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = x.le()
         var i = 0
         while (i + 4 <= x.size) { bb.putInt(i, bb.getInt(i) xor indexOff.toInt()); i += 4 }
         val xored = parse(x, indexOff, cs)
@@ -151,7 +151,7 @@ object ShiinaRioFormat : ArchiveFormat {
                 off += w
             }
             val idx = recs.toByteArray()
-            val ib = ByteBuffer.wrap(idx).order(ByteOrder.LITTLE_ENDIAN)
+            val ib = idx.le()
             var i = 0
             while (i + 4 <= idx.size) { ib.putInt(i, ib.getInt(i) xor off.toInt()); i += 4 }
             raf.seek(off)

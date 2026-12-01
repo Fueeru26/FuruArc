@@ -37,6 +37,7 @@ import com.furuarc.ui.nav.VnEngine
 import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
+import com.furuarc.ui.components.rememberFolderPicker
 
 @Composable
 fun UnpackScreen(vm: MainViewModel, engine: VnEngine?, onSelect: () -> Unit, onBrowse: () -> Unit, onBack: () -> Unit) {
@@ -76,8 +77,8 @@ fun UnpackScreen(vm: MainViewModel, engine: VnEngine?, onSelect: () -> Unit, onB
     val pickArchive = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.setArchives(uris, engine?.formatId)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
 
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {

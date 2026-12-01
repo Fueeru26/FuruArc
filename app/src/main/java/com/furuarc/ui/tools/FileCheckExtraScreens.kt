@@ -54,6 +54,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.core.common.formatFileSize
 
 // ======================= Duplicate File Finder =======================
 
@@ -265,7 +266,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             if (groups.isEmpty()) {
                 item { Hint(f.dupNone) }
             } else {
-                item { Hint(f.dupSummary(groups.size, extraFiles, fmtBytes(wasted))) }
+                item { Hint(f.dupSummary(groups.size, extraFiles, formatFileSize(wasted))) }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(Modifier.weight(1f)) { SecondaryButton(f.dupKeepOne, !busy) { selected = keepOne(groups) } }
@@ -275,7 +276,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                 item { PagedPanel(f.dupTitle, groups, 50) { g ->
                     AppCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            Text(f.dupGroup(g.files.size, fmtBytes(g.size)), color = p.muted, fontSize = 12.sp)
+                            Text(f.dupGroup(g.files.size, formatFileSize(g.size)), color = p.muted, fontSize = 12.sp)
                             for (x in g.files) {
                                 Row(
                                     Modifier.fillMaxWidth().clickable(enabled = !busy) { toggle(g, x) }.padding(vertical = 2.dp),
@@ -292,7 +293,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                         }
                     }
                 } }
-                item { Hint(f.dupSelected(selCount, fmtBytes(selBytes))) }
+                item { Hint(f.dupSelected(selCount, formatFileSize(selBytes))) }
                 item { PrimaryButton(f.dupDelete(selCount), selCount > 0 && !busy) { confirm = true } }
             }
         }
@@ -435,7 +436,7 @@ fun HexViewerScreen(onBack: () -> Unit) {
 ScreenHeader(f.hexTitle, onBack)
 LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) { 
         item {
-            PickerCard(AppIcons.File, f.hexPicker, srcName?.let { f.info(it, fmtBytes(srcSize)) }, AppIcons.File) { if (!searching) pickSrc.launch(arrayOf("*/*")) }
+            PickerCard(AppIcons.File, f.hexPicker, srcName?.let { f.info(it, formatFileSize(srcSize)) }, AppIcons.File) { if (!searching) pickSrc.launch(arrayOf("*/*")) }
         }
         item { Hint(f.hexHint) }
         if (src != null) {

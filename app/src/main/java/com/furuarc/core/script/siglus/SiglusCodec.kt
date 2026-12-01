@@ -3,6 +3,7 @@ package com.furuarc.core.script.siglus
 import com.furuarc.core.common.le
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import com.furuarc.core.common.fromHex as hex
 
 /**
  * SiglusEngine codec library (format reference: SiglusSceneScriptUtility by Jirehlov, MIT license; GalGameTools/SiglusEngine).
@@ -11,7 +12,6 @@ import java.io.IOException
  * LZSS = [compressed size u32][original size u32] then an 8-bit flag stream (1 = literal, 0 = 16-bit token: 12-bit offset, 4-bit length + 2).
  */
 object SiglusCodec {
-    private fun hex(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
     val EASY: ByteArray by lazy {
         hex(

@@ -2,7 +2,6 @@ package com.furuarc.ui.archive
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,6 +40,7 @@ import com.furuarc.ui.nav.VnEngine
 import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
+import com.furuarc.ui.components.rememberFolderPicker
 
 @Composable
 fun PackScreen(vm: MainViewModel, engine: VnEngine?, onBack: () -> Unit) {
@@ -90,11 +90,11 @@ fun PackScreen(vm: MainViewModel, engine: VnEngine?, onBack: () -> Unit) {
     // the "ignore" patterns are set in Settings; recount files if the patterns change
     LaunchedEffect(settings.ignore) { vm.setIgnore(settings.ignore + (if (com.furuarc.jobs.Pipeline.ignoreBackup) ",_backup" else "")) }
 
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setPackFolder(uri)
+    val pickFolder = rememberFolderPicker { uri ->
+        vm.setPackFolder(uri)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setPackOutput(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setPackOutput(uri)
     }
 
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {

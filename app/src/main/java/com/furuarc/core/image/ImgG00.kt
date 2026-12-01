@@ -2,6 +2,8 @@ package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
 import java.io.IOException
+import com.furuarc.core.common.leI32 as i32
+import com.furuarc.core.common.leU16 as u16
 
 /**
  * G00 image decoder (RealLive / Siglus). Port of GARbro RealLive/ImageG00.cs and
@@ -48,10 +50,6 @@ object G00Image {
         }
     }
 
-    private fun u16(b: ByteArray, o: Int) = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)
-    private fun i32(b: ByteArray, o: Int) =
-        (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8) or
-            ((b[o + 2].toInt() and 0xff) shl 16) or ((b[o + 3].toInt() and 0xff) shl 24)
 
     /**
      * G00 LZ decompression on b starting at [start] (header: compressed size including the 8-byte header, original size).

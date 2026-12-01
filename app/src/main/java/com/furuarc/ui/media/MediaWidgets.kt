@@ -60,13 +60,6 @@ internal fun digits(s: String, max: Int): String = s.filter { it.isDigit() }.tak
 
 internal fun extOf(name: String): String = name.substringAfterLast('.', "").lowercase()
 
-internal fun fmtDuration(sec: Long): String {
-    val h = sec / 3600
-    val mi = (sec % 3600) / 60
-    val se = sec % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, mi, se) else "%02d:%02d".format(mi, se)
-}
-
 /** Compress settings. [mode] 0 = Quality (slider [pct]), 1 = Size ([kb]). [onlyOver] = only files > [thrKb] KB are compressed. */
 internal class Comp(val mode: Int, val pct: Int, val kb: Long, val onlyOver: Boolean, val thrKb: Long) {
     /** (target size in bytes or 0, quality percent) for a file of size [size]. */

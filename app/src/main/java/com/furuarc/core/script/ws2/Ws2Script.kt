@@ -4,9 +4,8 @@ import com.furuarc.core.rpgm.TextUnit
 import com.furuarc.core.script.common.ScriptText
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.charset.Charset
+import com.furuarc.core.common.le
 
 /**
  * WillPlus/AdvHD .ws2 script (port of msg-tool will_plus/ws2_disasm.rs + ws2.rs).
@@ -189,7 +188,7 @@ object Ws2Script {
             for (r in reps) if (r.off + r.oldLen <= old) delta += r.bytes.size - r.oldLen
             return old + delta
         }
-        val bb = ByteBuffer.wrap(res).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = res.le()
         for (a in p.addrs) {
             val np = map(a)
             val v = bb.getInt(np)

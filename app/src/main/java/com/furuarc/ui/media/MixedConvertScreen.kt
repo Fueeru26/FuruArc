@@ -44,7 +44,7 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.tools.Hint
-import com.furuarc.ui.tools.fmtBytes
+import com.furuarc.core.common.formatFileSize
 
 /** File types processed by the Mixed Asset Converter; [copyOthers] = unrecognized files are copied as is. */
 internal data class MixedFilter(val audio: Boolean, val image: Boolean, val video: Boolean, val copyOthers: Boolean) {
@@ -220,9 +220,9 @@ fun MixedConvertScreen(onBack: () -> Unit) {
             val xa = list.filter { MixedConv.classOf(it.name) == 0 }
             val xi = list.filter { MixedConv.classOf(it.name) == 1 }
             val xv = list.filter { MixedConv.classOf(it.name) == 2 }
-            if (xa.isNotEmpty()) parts.add(m.mixEstLine(m.mixAudioName, xa.size, fmtBytes(xa.sumOf { it.size }), fmtBytes(estimateBytes(xa, compA) { _, q -> q / 100.0 })))
-            if (xi.isNotEmpty()) parts.add(m.mixEstLine(m.mixImageName, xi.size, fmtBytes(xi.sumOf { it.size }), fmtBytes(estI(xi))))
-            if (xv.isNotEmpty()) parts.add(m.mixEstLine(m.mixVideoName, xv.size, fmtBytes(xv.sumOf { it.size }), fmtBytes(estimateBytes(xv, compV) { _, q -> q / 100.0 })))
+            if (xa.isNotEmpty()) parts.add(m.mixEstLine(m.mixAudioName, xa.size, formatFileSize(xa.sumOf { it.size }), formatFileSize(estimateBytes(xa, compA) { _, q -> q / 100.0 })))
+            if (xi.isNotEmpty()) parts.add(m.mixEstLine(m.mixImageName, xi.size, formatFileSize(xi.sumOf { it.size }), formatFileSize(estI(xi))))
+            if (xv.isNotEmpty()) parts.add(m.mixEstLine(m.mixVideoName, xv.size, formatFileSize(xv.sumOf { it.size }), formatFileSize(estimateBytes(xv, compV) { _, q -> q / 100.0 })))
             if (aFmt == 6 && xa.isNotEmpty()) parts.add(m.vorbisFloorNote)
             if (parts.isEmpty()) null else parts.joinToString("\n")
         },
@@ -283,7 +283,7 @@ fun MixedConvertScreen(onBack: () -> Unit) {
         },
     ) { sec ->
         item { DetailHint(m.mixIntro) }
-        if (hasScan) litem { Hint(m.mixScan(stat.first[0], fmtBytes(stat.second[0]), stat.first[1], fmtBytes(stat.second[1]), stat.first[2], fmtBytes(stat.second[2]), stat.first[3])) }
+        if (hasScan) litem { Hint(m.mixScan(stat.first[0], formatFileSize(stat.second[0]), stat.first[1], formatFileSize(stat.second[1]), stat.first[2], formatFileSize(stat.second[2]), stat.first[3])) }
         if (!inPlace) {
             litem { CheckRow(m.mixCopyOthers, copyOthers) { copyOthers = it } }
             item { DetailHint(m.mixCopyHint) }

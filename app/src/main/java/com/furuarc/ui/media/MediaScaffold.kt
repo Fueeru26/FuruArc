@@ -97,7 +97,6 @@ import com.furuarc.ui.tools.ErrColor
 import com.furuarc.ui.tools.Hint
 import com.furuarc.ui.tools.OkColor
 import com.furuarc.ui.tools.WarnColor
-import com.furuarc.ui.tools.fmtBytes
 import com.furuarc.ui.tools.queryNameSize
 import com.furuarc.ui.tools.rememberOutPicker
 import java.io.File
@@ -108,6 +107,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.core.common.formatFileSize
+import com.furuarc.core.common.formatDuration
 
 private class MediaLock(val locked: Boolean, val onBlocked: () -> Unit)
 
@@ -239,7 +240,7 @@ private fun SampleDialog(kind: Int, data: SampleData, onClose: () -> Unit) {
             Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(m.sampleTitle(data.item.name), color = p.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    m.compare(fmtBytes(data.item.size), fmtBytes(outSize), m.changeText(if (data.item.size > 0L) (outSize - data.item.size) * 100.0 / data.item.size else 0.0)),
+                    m.compare(formatFileSize(data.item.size), formatFileSize(outSize), m.changeText(if (data.item.size > 0L) (outSize - data.item.size) * 100.0 / data.item.size else 0.0)),
                     color = p.text, fontSize = 14.sp, lineHeight = 20.sp,
                 )
                 if (kind == 1) {
@@ -278,7 +279,7 @@ private fun ResultRow(m: MediaStr, r: com.furuarc.jobs.MediaResult, onUndo: () -
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(r.outName, color = p.text, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val ch = if (r.inBytes > 0L) m.changeText((r.outBytes - r.inBytes) * 100.0 / r.inBytes) else ""
-                Text(fmtBytes(r.inBytes) + " → " + fmtBytes(r.outBytes) + (if (ch.isEmpty()) "" else " ($ch)"), color = p.muted, fontSize = 12.sp)
+                Text(formatFileSize(r.inBytes) + " → " + formatFileSize(r.outBytes) + (if (ch.isEmpty()) "" else " ($ch)"), color = p.muted, fontSize = 12.sp)
             }
             when (r.status) {
                 0 -> if (r.canUndo) {
@@ -472,9 +473,9 @@ internal fun MediaScaffold(
             val counts = items.groupingBy { it.name.substringAfterLast('.', "").lowercase() }.eachCount().entries
                 .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
                 .joinToString(", ") { "${it.value} ${extLabel(it.key)}" }
-            m.selectedFmt(items.size, fmtBytes(totalSize), counts)
+            m.selectedFmt(items.size, formatFileSize(totalSize), counts)
         }
-        items.isNotEmpty() -> m.selected(items.size, fmtBytes(totalSize))
+        items.isNotEmpty() -> m.selected(items.size, formatFileSize(totalSize))
         srcMode == 1 && folderUri != null -> m.folderEmpty
         else -> null
     }
@@ -543,7 +544,7 @@ LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bo
         if (est != null && totalSize > 0L) {
             litem {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(m.estimate(fmtBytes(totalSize), fmtBytes(est), m.changeText((est - totalSize) * 100.0 / totalSize)), color = p.text, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(m.estimate(formatFileSize(totalSize), formatFileSize(est), m.changeText((est - totalSize) * 100.0 / totalSize)), color = p.text, fontSize = 14.sp, lineHeight = 20.sp)
                     Text(m.estimateNote, color = p.muted, fontSize = 12.sp)
                     if (est != totalSize) extraEstimate(items)?.let { DetailLink(it, 12.sp, 17.sp) }
                 }
@@ -586,7 +587,7 @@ LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bo
                         val pctI = (f * 100).toInt()
                         val elapsed = now - st.startedAt
                         val label = if (f >= 0.02f && elapsed > 2000L) {
-                            m.eta(pctI, fmtDuration((elapsed * (1.0 - f) / f / 1000.0).toLong()))
+                            m.eta(pctI, formatDuration((elapsed * (1.0 - f) / f / 1000.0).toLong()))
                         } else {
                             "$pctI% · " + m.etaCalc()
                         }
@@ -603,13 +604,13 @@ LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bo
                         Text(m.counts(st.ok, st.same, st.skipped, st.failed), color = p.text, fontSize = 14.sp, lineHeight = 20.sp)
                         if (st.inBytes > 0L) {
                             Text(
-                                m.compare(fmtBytes(st.inBytes), fmtBytes(st.outBytes), m.changeText((st.outBytes - st.inBytes) * 100.0 / st.inBytes)),
+                                m.compare(formatFileSize(st.inBytes), formatFileSize(st.outBytes), m.changeText((st.outBytes - st.inBytes) * 100.0 / st.inBytes)),
                                 color = p.text, fontSize = 14.sp, lineHeight = 20.sp,
                             )
                         }
                         for (x in st.extStats) {
                             Text(
-                                m.extStat(x.ext, x.count, fmtBytes(x.inBytes), fmtBytes(x.outBytes), m.changeText(if (x.inBytes > 0L) (x.outBytes - x.inBytes) * 100.0 / x.inBytes else 0.0)),
+                                m.extStat(x.ext, x.count, formatFileSize(x.inBytes), formatFileSize(x.outBytes), m.changeText(if (x.inBytes > 0L) (x.outBytes - x.inBytes) * 100.0 / x.inBytes else 0.0)),
                                 color = p.muted, fontSize = 13.sp, lineHeight = 18.sp,
                             )
                         }

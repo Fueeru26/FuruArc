@@ -18,6 +18,7 @@ import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import com.furuarc.core.common.be
 
 /**
  * NScripter / ONScripter: SAR (arc.sar) and NSA (arc.nsa), no magic bytes (detected via structure).
@@ -67,7 +68,7 @@ object NScripterFormat : ArchiveFormat {
         if (count == 0 || base > len || base < 6L + count * (1L + fixed) || base - 6 > count * 300L)
             throw IOException("Header SAR/NSA tidak valid")
         val idx = src.readFully(6, (base - 6).toInt())
-        val bb = ByteBuffer.wrap(idx).order(ByteOrder.BIG_ENDIAN)
+        val bb = idx.be()
         val out = ArrayList<Entry>(count)
         var p = 0
         repeat(count) {

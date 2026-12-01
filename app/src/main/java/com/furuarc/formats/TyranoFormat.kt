@@ -19,6 +19,8 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import com.furuarc.core.common.leU16 as u16
+import com.furuarc.core.common.leU32 as u32
 
 /**
  * TyranoScript (NW.js): package.nw is a plain ZIP file.
@@ -36,8 +38,6 @@ object TyranoFormat : ArchiveFormat {
 
     private class Meta(val method: Int)
 
-    private fun u16(b: ByteArray, o: Int) = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)
-    private fun u32(b: ByteArray, o: Int) = u16(b, o).toLong() or (u16(b, o + 2).toLong() shl 16)
 
     override fun list(src: RandomSource, opts: Options): List<Entry> {
         val tailLen = minOf(src.length, 65557L).toInt()

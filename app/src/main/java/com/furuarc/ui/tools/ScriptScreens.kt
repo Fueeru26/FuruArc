@@ -1,7 +1,6 @@
 package com.furuarc.ui.tools
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,6 +37,8 @@ import com.furuarc.ui.rpgm.runButton
 import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
+import com.furuarc.ui.components.rememberFilePicker
+import com.furuarc.ui.components.rememberFolderPicker
 
 fun toolIcon(tool: ScriptTool): ImageVector = when (tool) {
     ScriptTool.RPYC -> AppIcons.Unarchive
@@ -70,17 +71,17 @@ fun ToolJobScreen(vm: MainViewModel, engine: VnEngine?, tool: ScriptTool, onBack
         mutableStateMapOf<String, String>().apply { put("enc", vm.pref("sc_enc_" + engineKey, encSpec.default)) }
     }
 
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.rpgmInputFolder(uri)
+    val pickFolder = rememberFolderPicker { uri ->
+        vm.rpgmInputFolder(uri)
     }
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.rpgmInputFile(uri)
+    val pickFile = rememberFilePicker { uri ->
+        vm.rpgmInputFile(uri)
     }
-    val pickArchive = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.setArchive(uri, engine?.formatId)
+    val pickArchive = rememberFilePicker { uri ->
+        vm.setArchive(uri, engine?.formatId)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
 
     JobScreen(

@@ -7,6 +7,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.Charset
+import com.furuarc.core.common.le
 
 /**
  * BGI/Ethornell script (port of msg-tool bgi/parser.rs + script.rs). Supports forms V0 (16-bit opcodes), V1 (32-bit opcodes,
@@ -162,7 +163,7 @@ object BgiScript {
         val tail = ByteArrayOutputStream()
         val added = HashMap<String, Int>() // text -> relative address
         val res = b.copyOf()
-        val bb = ByteBuffer.wrap(res).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = res.le()
         var changed = 0
         for ((i, s) in p.strs.withIndex()) {
             if (s.typ != NAME && s.typ != MSG) continue

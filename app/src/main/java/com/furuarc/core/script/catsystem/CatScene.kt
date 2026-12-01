@@ -8,6 +8,7 @@ import java.nio.ByteOrder
 import java.nio.charset.Charset
 import java.util.zip.Deflater
 import java.util.zip.Inflater
+import com.furuarc.core.common.leI32 as u32
 
 /**
  * CatSystem2 script (.cst, magic "CatScene"). Dialog (type 0x20), speaker name (0x21) and command text
@@ -22,7 +23,6 @@ object CatScene {
 
     fun isCst(b: ByteArray): Boolean = b.size >= 0x20 && String(b, 0, 8, Charsets.ISO_8859_1) == "CatScene"
 
-    private fun u32(b: ByteArray, o: Int): Int = ByteBuffer.wrap(b, o, 4).order(ByteOrder.LITTLE_ENDIAN).int
 
     private fun put32(b: ByteArray, o: Int, v: Int) {
         ByteBuffer.wrap(b, o, 4).order(ByteOrder.LITTLE_ENDIAN).putInt(v)

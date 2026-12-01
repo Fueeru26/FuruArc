@@ -8,6 +8,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.Charset
+import com.furuarc.core.common.be
 
 /**
  * Silky Engine .mes script (port of msg-tool silky/disasm.rs + mes.rs). Two variants: "Plus" and "Ai6Win"
@@ -37,7 +38,7 @@ object SilkyMes {
 
     private fun parse(d: ByteArray): Parsed {
         if (d.size < 16) throw IOException("Bukan skrip Silky .mes")
-        val bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = d.le()
         val n = bb.getInt(0)
         if (n < 0 || n > 1_000_000 || 4L + n * 4 + 1 > d.size) throw IOException("Bukan skrip Silky .mes")
         val ai6code = 4 + n * 4
@@ -220,10 +221,10 @@ object SilkyMes {
         out.write(b, cur, b.size - cur)
         val res = out.toByteArray()
         fun map(old: Int): Int { var dl = 0; for (r in reps) if (r.start + r.len <= old) dl += r.bytes.size - r.len; return old + dl }
-        val ob = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
-        val obe = ByteBuffer.wrap(b).order(ByteOrder.BIG_ENDIAN)
-        val rb = ByteBuffer.wrap(res).order(ByteOrder.LITTLE_ENDIAN)
-        val rbe = ByteBuffer.wrap(res).order(ByteOrder.BIG_ENDIAN)
+        val ob = b.le()
+        val obe = b.be()
+        val rb = res.le()
+        val rbe = res.be()
         for (a in p.le) rb.putInt(map(a), map(ob.getInt(a) + p.codeOffset) - p.codeOffset)
         for (a in p.be) rbe.putInt(map(a), map(obe.getInt(a) + p.codeOffset) - p.codeOffset)
         return Pair(res, reps.size)

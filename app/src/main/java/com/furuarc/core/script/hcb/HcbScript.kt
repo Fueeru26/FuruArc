@@ -5,9 +5,8 @@ import com.furuarc.core.script.common.ScriptText
 import com.furuarc.core.script.siglus.SiglusScene
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.charset.Charset
+import com.furuarc.core.common.le
 
 /**
  * Favorite/FVP .hcb script (port of msg-tool favorite/disasm.rs + hcb.rs).
@@ -35,12 +34,12 @@ object HcbScript {
 
     fun isHcb(b: ByteArray): Boolean {
         if (b.size < 16) return false
-        val n = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).getInt(0)
+        val n = b.le().getInt(0)
         return n in 8 until b.size - 4 && try { parse(b); true } catch (e: Exception) { false }
     }
 
     private fun parse(b: ByteArray): Parsed {
-        val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = b.le()
         val sl = bb.getInt(0)
         if (sl < 5 || sl.toLong() + 4 > b.size) throw IOException("Bukan skrip HCB")
         val ins = ArrayList<Ins>()
@@ -141,7 +140,7 @@ object HcbScript {
         out.write(ByteArray(4)); out.write(body)
         out.write(b, p.scriptLen, b.size - p.scriptLen)
         val r = out.toByteArray()
-        val rb = ByteBuffer.wrap(r).order(ByteOrder.LITTLE_ENDIAN)
+        val rb = r.le()
         rb.putInt(0, newLen)
         for (pos in fixups) {
             val old = rb.getInt(pos)

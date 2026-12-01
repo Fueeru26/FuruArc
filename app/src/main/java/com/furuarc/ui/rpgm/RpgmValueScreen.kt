@@ -39,6 +39,7 @@ import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
 import kotlinx.coroutines.launch
+import com.furuarc.ui.components.rememberFolderPicker
 
 @Composable
 private fun GroupPicker(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
@@ -243,11 +244,11 @@ fun ValueScreen(vm: MainViewModel, onBack: () -> Unit) {
             vm.rpgmInputFile(uri)
         }
     }
-    val pickNames = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.rpgmNamesFolder(uri)
+    val pickNames = rememberFolderPicker { uri ->
+        vm.rpgmNamesFolder(uri)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
     val view = ValueView(edits, query, filter, actor, bulk, stat, pages)
     val accent = p.accent

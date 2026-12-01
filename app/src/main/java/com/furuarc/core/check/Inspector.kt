@@ -25,6 +25,7 @@ import java.io.OutputStream
 import java.security.MessageDigest
 import java.util.zip.Adler32
 import java.util.zip.CRC32
+import com.furuarc.core.common.toHex as hex
 
 /** One inspection finding. [level]: 0 info, 1 good, 2 warning, 3 problem. */
 class Finding(val level: Int, val text: String, val tag: Int = 0) {
@@ -43,7 +44,6 @@ class DeepResult(val checked: Int, val failed: List<String>, val sumChecked: Int
  * (true = Indonesian).
  */
 object Inspector {
-    private fun hex(b: ByteArray) = b.joinToString("") { String.format("%02x", it.toInt() and 0xff) }
 
     // ================= archives =================
 

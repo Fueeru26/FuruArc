@@ -66,6 +66,8 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.furuarc.ui.components.rememberFilePicker
+import com.furuarc.ui.components.rememberFolderPicker
 
 @Composable
 fun TranslateScreen(vm: MainViewModel, import: Boolean, onBack: () -> Unit, onTranslateText: (android.net.Uri) -> Unit = {}) {
@@ -74,14 +76,14 @@ fun TranslateScreen(vm: MainViewModel, import: Boolean, onBack: () -> Unit, onTr
     var fmt by remember { mutableStateOf(when (vm.pref("tr_fmt", "txt")) { "csv" -> 0; "json" -> 2; else -> 1 }) }
     var outBase by remember { mutableStateOf("translate") }
     LaunchedEffect(Unit) { vm.setExportBase(outBase) }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.rpgmInputFolder(uri)
+    val pickFolder = rememberFolderPicker { uri ->
+        vm.rpgmInputFolder(uri)
     }
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.rpgmInputFile(uri)
+    val pickFile = rememberFilePicker { uri ->
+        vm.rpgmInputFile(uri)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
     val trSt by vm.state.collectAsState()
     JobScreen(
@@ -463,8 +465,8 @@ fun TranslateEditScreen(vm: MainViewModel, onBack: () -> Unit) {
             vm.rpgmInputFile(uri)
         }
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
     val cur by vm.state.collectAsState()
     val trItems = cur.rpgm.trItems

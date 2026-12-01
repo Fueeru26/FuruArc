@@ -9,6 +9,8 @@ import java.io.DataOutputStream
 import java.io.File
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import com.furuarc.core.common.fromHex
+import com.furuarc.core.common.toHex
 
 /** Game index cache on disk (filesDir/gameidx/<id>.bin) so a game does not need to be rescanned each time it is opened. */
 object GameIdx {
@@ -20,8 +22,8 @@ object GameIdx {
         file(id).delete()
     }
 
-    private fun hex(b: ByteArray?) = b?.joinToString("") { String.format("%02x", it) } ?: ""
-    private fun unhex(s: String): ByteArray? = if (s.isEmpty()) null else ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private fun hex(b: ByteArray?) = if (b == null) "" else toHex(b)
+    private fun unhex(s: String): ByteArray? = if (s.isEmpty()) null else fromHex(s)
 
     fun save(id: String, idx: GameIndex, texts: List<TextItem>) {
         try {

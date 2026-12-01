@@ -4,6 +4,7 @@ import com.furuarc.core.media.RgbaImage
 import java.io.IOException
 import java.nio.charset.Charset
 import java.util.zip.CRC32
+import com.furuarc.core.common.leI32 as i32
 
 /**
  * Majiro RCT / RC8 image decoder, port of GARbro ArcFormats/Majiro/ImageRCT.cs and ImageRC8.cs.
@@ -62,9 +63,6 @@ object MajiroImage {
 
     private fun u16(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
 
-    private fun i32(b: ByteArray, o: Int): Int =
-        (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
-            ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
 
     private fun cp932(): Charset =
         try { Charset.forName("windows-31j") } catch (e: Exception) { Charset.forName("Shift_JIS") }

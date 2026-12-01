@@ -2,6 +2,8 @@ package com.furuarc.core.audio
 
 import com.furuarc.core.media.PcmAudio
 import java.io.IOException
+import com.furuarc.core.common.leI32 as i32
+import com.furuarc.core.common.leU16 as u16
 
 /**
  * NWA audio (RealLive / Siglus). Port of GARbro RealLive/AudioNWA.cs (matched against
@@ -21,10 +23,6 @@ object NwaAudio {
         val blocks: Int, val pcmSize: Int, val samples: Int, val blockSize: Int, val finalSize: Int
     )
 
-    private fun u16(b: ByteArray, o: Int) = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)
-    private fun i32(b: ByteArray, o: Int) =
-        (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8) or
-            ((b[o + 2].toInt() and 0xff) shl 16) or ((b[o + 3].toInt() and 0xff) shl 24)
 
     private fun parse(b: ByteArray): Hdr? {
         if (b.size < 0x28) return null

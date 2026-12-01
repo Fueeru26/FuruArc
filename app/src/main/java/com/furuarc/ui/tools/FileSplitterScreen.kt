@@ -37,6 +37,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.core.common.formatFileSize
 
 /** File Splitter: split one file into numbered parts (.001, .002, …), by size or by number of parts. */
 @Composable
@@ -149,7 +150,7 @@ fun FileSplitterScreen(onBack: () -> Unit) {
             }
             busy = false
             val ok = r.getOrNull()
-            note = if (ok != null) (f.splitDone(ok.first, name, fmtBytes(ok.second)) + (if (withSum) f.splitSumNote(name) else "")) to true
+            note = if (ok != null) (f.splitDone(ok.first, name, formatFileSize(ok.second)) + (if (withSum) f.splitSumNote(name) else "")) to true
             else f.fail(r.exceptionOrNull()?.message ?: "?") to false
         }
     }
@@ -158,7 +159,7 @@ fun FileSplitterScreen(onBack: () -> Unit) {
 ScreenHeader(f.splitTitle, onBack)
 LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) { 
         item {
-            PickerCard(AppIcons.File, f.source, srcName?.let { f.info(it, fmtBytes(srcSize)) }, AppIcons.File) { if (!busy) pickSrc.launch(arrayOf("*/*")) }
+            PickerCard(AppIcons.File, f.source, srcName?.let { f.info(it, formatFileSize(srcSize)) }, AppIcons.File) { if (!busy) pickSrc.launch(arrayOf("*/*")) }
         }
         panel(f.splitBy) {
         run { SegmentedChips(f.splitModes, mode) { mode = it } }
@@ -180,7 +181,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             when {
                 count > FileOps.MAX_PARTS -> Text(f.tooMany(FileOps.MAX_PARTS), color = ErrColor, fontSize = 13.sp, lineHeight = 19.sp)
                 count == 1 -> Text(f.splitOne, color = WarnColor, fontSize = 13.sp, lineHeight = 19.sp)
-                count > 1 -> Hint(f.splitInfo(count, fmtBytes(partSize), fmtBytes(srcSize - (count - 1).toLong() * partSize)))
+                count > 1 -> Hint(f.splitInfo(count, formatFileSize(partSize), formatFileSize(srcSize - (count - 1).toLong() * partSize)))
                 else -> {}
             }
         }

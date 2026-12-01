@@ -38,13 +38,7 @@ import java.io.FileInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private fun fmtSize(b: Long): String = when {
-    b >= 1L shl 30 -> String.format("%.2f GB", b / 1073741824.0)
-    b >= 1L shl 20 -> String.format("%.2f MB", b / 1048576.0)
-    b >= 1L shl 10 -> String.format("%.1f KB", b / 1024.0)
-    else -> "$b B"
-}
+import com.furuarc.core.common.formatFileSize
 
 /** File Cutter: take [n] bytes from the start, middle (from an offset), or end of a file and save as a small file. */
 @Composable
@@ -169,7 +163,7 @@ fun FileCutterScreen(onBack: () -> Unit) {
                 } catch (e: Throwable) { Result.failure<Long>(e) }
             }
             busy = false
-            note = r.getOrNull()?.let { c.cutDone(name, fmtSize(it)) to true }
+            note = r.getOrNull()?.let { c.cutDone(name, formatFileSize(it)) to true }
                 ?: (c.cutFail(r.exceptionOrNull()?.message ?: "?") to false)
         }
     }
@@ -178,7 +172,7 @@ fun FileCutterScreen(onBack: () -> Unit) {
 ScreenHeader(c.cutTitle, onBack)
 LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) { 
         item {
-            PickerCard(AppIcons.File, c.cutPicker, srcName?.let { c.cutInfo(it, fmtSize(srcSize)) }, AppIcons.File) { if (!busy) pickSrc.launch(arrayOf("*/*")) }
+            PickerCard(AppIcons.File, c.cutPicker, srcName?.let { c.cutInfo(it, formatFileSize(srcSize)) }, AppIcons.File) { if (!busy) pickSrc.launch(arrayOf("*/*")) }
         }
         panel(c.cutPart) {
         run { SegmentedChips(listOf(c.cutHead, ft.cutMid, c.cutTail), part) { part = it; autoName() } }

@@ -232,15 +232,7 @@ object FileOps {
 
     // ======================= checksum (.sha256) =======================
 
-    fun hex(b: ByteArray): String {
-        val d = "0123456789abcdef"
-        val sb = StringBuilder(b.size * 2)
-        for (x in b) {
-            val v = x.toInt() and 0xFF
-            sb.append(d[v shr 4]).append(d[v and 15])
-        }
-        return sb.toString()
-    }
+    fun hex(b: ByteArray): String = toHex(b)
 
     fun isChecksumName(name: String) = name.endsWith(".sha256", ignoreCase = true)
 

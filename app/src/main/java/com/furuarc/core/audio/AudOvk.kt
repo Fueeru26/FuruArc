@@ -2,6 +2,7 @@ package com.furuarc.core.audio
 
 import com.furuarc.core.media.ExtractedFile
 import java.io.IOException
+import com.furuarc.core.common.leU32 as u32
 
 /**
  * OVK container (Visual Arts / RealLive / Siglus): an entry table followed by a collection of Ogg Vorbis.
@@ -20,9 +21,6 @@ object OvkAudio {
 
     private class Ent(val size: Int, val offset: Int, val id: Int)
 
-    private fun u32(b: ByteArray, o: Int): Long =
-        (b[o].toLong() and 0xff) or ((b[o + 1].toLong() and 0xff) shl 8) or
-            ((b[o + 2].toLong() and 0xff) shl 16) or ((b[o + 3].toLong() and 0xff) shl 24)
 
     private fun i32(b: ByteArray, o: Int): Int = u32(b, o).toInt()
 

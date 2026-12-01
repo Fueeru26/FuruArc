@@ -13,6 +13,9 @@ import java.util.zip.InflaterInputStream
 
 fun ByteArray.le(): ByteBuffer = ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN)
 
+/** Big-endian view over the whole array. */
+fun ByteArray.be(): ByteBuffer = ByteBuffer.wrap(this).order(ByteOrder.BIG_ENDIAN)
+
 fun RandomSource.readFully(pos: Long, len: Int): ByteArray {
     val b = ByteArray(len)
     var r = 0

@@ -21,3 +21,25 @@ fun formatDuration(sec: Long): String {
     val ss = s % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, ss) else "%02d:%02d".format(m, ss)
 }
+
+/** 1536 -> "1.5 KB", 5 MB -> "5.00 MB", 3 GB -> "3.00 GB" (file sizes in tool screens). */
+fun formatFileSize(b: Long): String = when {
+    b >= 1L shl 30 -> String.format("%.2f GB", b / 1073741824.0)
+    b >= 1L shl 20 -> String.format("%.2f MB", b / 1048576.0)
+    b >= 1L shl 10 -> String.format("%.1f KB", b / 1024.0)
+    else -> "$b B"
+}
+
+/** Bytes -> lowercase hex, "0aff" */
+fun toHex(b: ByteArray): String {
+    val d = "0123456789abcdef"
+    val sb = StringBuilder(b.size * 2)
+    for (x in b) {
+        val v = x.toInt() and 0xFF
+        sb.append(d[v shr 4]).append(d[v and 15])
+    }
+    return sb.toString()
+}
+
+/** Hex pairs -> bytes ("0aff" -> [10, -1]); the caller guarantees an even length of hex digits. */
+fun fromHex(s: String): ByteArray = ByteArray(s.length / 2) { s.substring(it * 2, it * 2 + 2).toInt(16).toByte() }

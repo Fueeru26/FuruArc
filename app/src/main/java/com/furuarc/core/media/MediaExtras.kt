@@ -12,6 +12,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.zip.CRC32
 import java.util.zip.Deflater
+import com.furuarc.core.common.leI32 as u32
 
 /**
  * Media converter extras: OGG loop tags (LOOPSTART/LOOPLENGTH), PNG palette quantization, and audio scanning
@@ -77,8 +78,6 @@ object OggTags {
         return out
     }
 
-    private fun u32(p: ByteArray, o: Int): Int =
-        (p[o].toInt() and 0xFF) or ((p[o + 1].toInt() and 0xFF) shl 8) or ((p[o + 2].toInt() and 0xFF) shl 16) or ((p[o + 3].toInt() and 0xFF) shl 24)
 
     private fun isOpusTags(p: ByteArray): Boolean = p.size > 8 && String(p, 0, 8, Charsets.US_ASCII) == "OpusTags"
 

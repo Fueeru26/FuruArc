@@ -15,6 +15,7 @@ import com.furuarc.formats.NoaFormat
 import com.furuarc.formats.SiglusGameexeFormat
 import com.furuarc.formats.SiglusPckFormat
 import java.io.ByteArrayOutputStream
+import com.furuarc.core.common.toHex as hex
 
 /** One file in the scanned folder. [open] opens a random-access read source (called only when needed). */
 class KfFile(val path: String, val size: Long, val open: () -> RandomSource)
@@ -53,7 +54,6 @@ object KeyFinder {
 
     private fun ext(p: String) = p.substringAfterLast('.', "").lowercase()
     private fun name(p: String) = p.replace('\\', '/').substringAfterLast('/')
-    private fun hex(b: ByteArray) = b.joinToString("") { String.format("%02x", it.toInt() and 0xff) }
     private fun hex0x(b: ByteArray) = b.joinToString(", ") { String.format("0x%02x", it.toInt() and 0xff) }
 
     fun analyze(

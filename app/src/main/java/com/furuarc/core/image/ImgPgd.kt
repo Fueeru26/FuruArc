@@ -2,6 +2,8 @@ package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
 import java.io.IOException
+import com.furuarc.core.common.leI32 as i32
+import com.furuarc.core.common.leU16 as u16
 
 /**
  * PGD image decoder (Softpal / Amuse Craft and its subsidiaries), port of
@@ -112,11 +114,7 @@ object PgdImage {
         return true
     }
 
-    private fun u16(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
 
-    private fun i32(b: ByteArray, o: Int): Int =
-        (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
-            ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
 
     private fun readBaseName(b: ByteArray): String? {
         if (b.size < 0x30) return null
@@ -547,5 +545,4 @@ private object PgdTga {
         return RgbaImage(w, h, out)
     }
 
-    private fun u16(b: ByteArray, o: Int): Int = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
 }

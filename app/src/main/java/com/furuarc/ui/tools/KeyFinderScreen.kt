@@ -1,7 +1,6 @@
 package com.furuarc.ui.tools
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +35,7 @@ import com.furuarc.ui.components.rememberLazyListState
 import com.furuarc.ui.rpgm.ErrorCard
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.rememberFolderPicker
 
 private const val KF_PAGE = 50
 
@@ -46,8 +46,8 @@ fun KeyFinderScreen(engine: String, onBack: () -> Unit) {
     val c = checkStr(LocalLang.current)
     val ctx = LocalContext.current
     val st by KeyFinderJobs.state.collectAsState()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) KeyFinderJobs.pick(uri)
+    val pick = rememberFolderPicker { uri ->
+        KeyFinderJobs.pick(uri)
     }
     val pages = remember { mutableStateMapOf<Int, Int>() }
     val rep = st.report

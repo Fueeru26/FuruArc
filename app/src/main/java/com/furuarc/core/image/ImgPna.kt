@@ -5,6 +5,8 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
+import com.furuarc.core.common.beI32 as be32
+import com.furuarc.core.common.leI32 as i32
 
 /**
  * PNA decoder ('PNAP', multi-frame Pulltop / WillPlus / AdvHD), port of
@@ -86,18 +88,12 @@ object PnaImage {
         }
     }
 
-    private fun i32(b: ByteArray, o: Int): Int =
-        (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
-            ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
 }
 
 /** Minimal but complete PNG decoder, result is 8-bit non-premultiplied RGBA. */
 private object PnaPng {
     private val SIG = intArrayOf(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
-    private fun be32(b: ByteArray, o: Int): Int =
-        ((b[o].toInt() and 0xFF) shl 24) or ((b[o + 1].toInt() and 0xFF) shl 16) or
-            ((b[o + 2].toInt() and 0xFF) shl 8) or (b[o + 3].toInt() and 0xFF)
 
     fun decode(b: ByteArray, off: Int, len: Int): RgbaImage {
         val end = off + len

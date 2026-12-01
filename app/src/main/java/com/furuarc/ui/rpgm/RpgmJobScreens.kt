@@ -26,6 +26,8 @@ import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
 import java.security.SecureRandom
 import kotlinx.coroutines.launch
+import com.furuarc.ui.components.rememberFilePicker
+import com.furuarc.ui.components.rememberFolderPicker
 
 @Composable
 fun AssetJobScreen(vm: MainViewModel, engine: VnEngine, encrypt: Boolean, onBack: () -> Unit) {
@@ -34,14 +36,14 @@ fun AssetJobScreen(vm: MainViewModel, engine: VnEngine, encrypt: Boolean, onBack
     var keyText by remember { mutableStateOf("") }
     var recIdx by remember { mutableStateOf(0) } // 0 = this folder only, 1 = include subfolders
     val recLabels = com.furuarc.i18n.fileToolsStr(com.furuarc.ui.theme.LocalLang.current).renRecursive
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.rpgmInputFolder(uri, recIdx == 1)
+    val pickFolder = rememberFolderPicker { uri ->
+        vm.rpgmInputFolder(uri, recIdx == 1)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
-    val pickSys = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.rpgmSystemJson(uri)
+    val pickSys = rememberFilePicker { uri ->
+        vm.rpgmSystemJson(uri)
     }
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.rpgmInputFiles(uris)
@@ -165,11 +167,11 @@ fun SaveScreen(vm: MainViewModel, import: Boolean, onBack: () -> Unit) {
     val p = LocalPalette.current
     // save format created on import: 0 = MV, 1 = MZ (automatic from the JSON file name if recognized)
     var target by remember { mutableStateOf(if (vm.pref("save_target", "mv") == "mz") 1 else 0) }
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) vm.rpgmInputFile(uri)
+    val pickFile = rememberFilePicker { uri ->
+        vm.rpgmInputFile(uri)
     }
-    val pickOut = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setOutputTree(uri)
+    val pickOut = rememberFolderPicker { uri ->
+        vm.setOutputTree(uri)
     }
     var backup by remember { mutableStateOf(false) }
     val detected by vm.state.collectAsState()

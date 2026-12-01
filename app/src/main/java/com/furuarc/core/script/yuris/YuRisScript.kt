@@ -3,9 +3,10 @@ package com.furuarc.core.script.yuris
 import com.furuarc.core.rpgm.TextUnit
 import com.furuarc.core.script.common.ScriptText
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.charset.Charset
+import com.furuarc.core.common.leU16 as u16
+import com.furuarc.core.common.leU32 as u32
+import com.furuarc.core.common.le
 
 /**
  * Yu-Ris script (.ybn, magic "YSTB"; ysbin/yst*.ybn in data.ypf / Scripts.ypf).
@@ -33,7 +34,7 @@ object YuRisScript {
 
     private fun parse(d: ByteArray): Parsed {
         if (!isScript(d)) throw IOException("Bukan skrip YSTB")
-        val bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = d.le()
         val cc = bb.getInt(8)
         val cs = bb.getInt(12); val a = bb.getInt(16); val es = bb.getInt(20); val ls = bb.getInt(24)
         if (cc < 0 || cs < 0 || a < 12 || es < 0 || ls < 0) throw IOException("Tidak ada teks (skrip kosong)")
@@ -46,8 +47,6 @@ object YuRisScript {
         return Parsed(d.copyOfRange(0, 32), key, cmd, args, ex, ln, d.copyOfRange(p, d.size), cc)
     }
 
-    private fun u16(b: ByteArray, p: Int) = (b[p].toInt() and 0xff) or ((b[p + 1].toInt() and 0xff) shl 8)
-    private fun u32(b: ByteArray, p: Int) = u16(b, p).toLong() or (u16(b, p + 2).toLong() shl 16)
     private fun hasHigh(b: ByteArray, from: Int, to: Int): Boolean { for (i in from until to) if (b[i].toInt() < 0) return true; return false }
 
     private fun edits(s: Parsed): java.util.TreeMap<Int, Edit> {

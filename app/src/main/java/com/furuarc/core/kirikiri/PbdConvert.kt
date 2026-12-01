@@ -1,7 +1,7 @@
 package com.furuarc.core.kirikiri
 
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import com.furuarc.core.common.le
 
 /**
  * Converts the packed data files (.pbd, "TJS/ns0") of KiriKiri Z games into a TJS expression.
@@ -24,7 +24,7 @@ object PbdConvert {
         if (!enc && !isNs0(b)) return null
         val raw = if (enc) (Pbd4s0.unwrap(b) ?: return null) else b
         return try {
-            val r = Reader(ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN), if (enc) 0 else 16)
+            val r = Reader(raw.le(), if (enc) 0 else 16)
             val sb = StringBuilder(raw.size * 2)
             r.value(sb, 0)
             sb.append(";\n")

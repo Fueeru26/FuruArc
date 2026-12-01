@@ -1,6 +1,7 @@
 package com.furuarc.core.kirikiri
 
 import com.furuarc.core.common.le
+import com.furuarc.core.common.leI32 as u32
 
 /**
  * Unwraps the encrypted packed-data variant "TJS/4s0" (KiriKiri Z) back to the plain value stream that [PbdConvert] reads.
@@ -32,8 +33,6 @@ object Pbd4s0 {
         }
     }
 
-    private fun u32(b: ByteArray, o: Int): Int =
-        (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
 
     private fun le(v: Int): ByteArray = byteArrayOf(v.toByte(), (v ushr 8).toByte(), (v ushr 16).toByte(), (v ushr 24).toByte())
 

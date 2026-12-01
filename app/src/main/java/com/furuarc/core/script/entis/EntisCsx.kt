@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import com.furuarc.core.common.le
 
 /**
  * EntisGLS/Cotopha .csx script (versions 2.x–3.x, strings in the "conststr" section; following CSXToolPlus).
@@ -29,7 +30,7 @@ object EntisCsx {
 
     private fun records(d: ByteArray): List<Rec> {
         if (!isCsx(d)) throw IOException("Bukan file CSX EntisGLS")
-        val bb = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = d.le()
         val out = ArrayList<Rec>()
         var p = 0x40
         while (p + 16 <= d.size) {

@@ -1,7 +1,7 @@
 package com.furuarc.core.renpy
 
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import com.furuarc.core.common.be
+import com.furuarc.core.common.le
 
 /** Python 2 string (raw bytes). */
 class PyBytes(val bytes: ByteArray) {
@@ -43,7 +43,7 @@ object PyPickle {
     private object Mark
 
     fun parse(data: ByteArray): Any? {
-        val bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = data.le()
         val st = ArrayList<Any?>()
         val memo = HashMap<Int, Any?>()
         var memoIdx = 0
@@ -132,7 +132,7 @@ object PyPickle {
                 0x8b -> { val n = bb.int; st.add(longLE(bytes(n))) }
                 'G'.code -> {
                     val b = bytes(8)
-                    st.add(ByteBuffer.wrap(b).order(ByteOrder.BIG_ENDIAN).double)
+                    st.add(b.be().double)
                 }
                 'X'.code -> st.add(String(bytes(bb.int), Charsets.UTF_8))
                 0x8c -> st.add(String(bytes(bb.get().toInt() and 0xff), Charsets.UTF_8))

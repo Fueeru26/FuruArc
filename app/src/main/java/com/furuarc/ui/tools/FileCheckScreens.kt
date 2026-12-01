@@ -54,6 +54,7 @@ import com.furuarc.ui.rpgm.MenuSpec
 import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.rememberFolderPicker
 
 private val GREEN = Color(0xFF81C784)
 private val AMBER = Color(0xFFFFB74D)
@@ -173,8 +174,8 @@ fun FolderCheckScreen(onOpenFile: (FolderItem) -> Unit, onBack: () -> Unit) {
     val c = checkStr(LocalLang.current)
     val st by FolderJobs.state.collectAsState()
     var filter by remember { mutableStateOf(0) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) FolderJobs.scan(uri)
+    val pick = rememberFolderPicker { uri ->
+        FolderJobs.scan(uri)
     }
     var query by remember { mutableStateOf("") }
     val shown = remember(st.items, filter, query) {

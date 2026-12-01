@@ -4,6 +4,7 @@ import com.furuarc.core.media.RgbaImage
 import java.io.IOException
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
+import com.furuarc.core.common.leI32 as i32
 
 /**
  * Yu-Ris YCG image decoder, port of GARbro ArcFormats/YuRis/ImageYCG.cs (morkt/GARbro).
@@ -74,7 +75,4 @@ object YcgImage {
         }
     }
 
-    private fun i32(b: ByteArray, o: Int): Int =
-        (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8) or
-            ((b[o + 2].toInt() and 0xFF) shl 16) or ((b[o + 3].toInt() and 0xFF) shl 24)
 }

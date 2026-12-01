@@ -2,6 +2,7 @@ package com.furuarc.core.audio
 
 import com.furuarc.core.media.PcmAudio
 import java.io.IOException
+import com.furuarc.core.common.leU32 as u32
 
 /**
  * Entis "MIO" (Music Interleaved) audio. Port of GARbro ArcFormats/Entis/AudioMIO.cs + MioDecoder.cs + EriReader.cs
@@ -32,9 +33,6 @@ object MioAudio {
     private const val MAX_DCT_DEGREE = 12
     private const val LEAD_BLOCK = 1
 
-    private fun u32(b: ByteArray, o: Int): Long =
-        (b[o].toLong() and 0xff) or ((b[o + 1].toLong() and 0xff) shl 8) or
-            ((b[o + 2].toLong() and 0xff) shl 16) or ((b[o + 3].toLong() and 0xff) shl 24)
 
     private fun i32(b: ByteArray, o: Int): Int = u32(b, o).toInt()
 

@@ -5,9 +5,8 @@ import com.furuarc.core.script.common.ScriptText
 import com.furuarc.core.script.siglus.SiglusScene
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.nio.charset.Charset
+import com.furuarc.core.common.le
 
 /**
  * Escu:de binary script "ESCR1_00" (port from msg-tool, escude/script.rs).
@@ -26,7 +25,7 @@ object EscudeScript {
 
     private fun parse(b: ByteArray): Parsed {
         if (!isScript(b)) throw IOException("Bukan skrip Escu:de (ESCR1_00)")
-        val bb = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = b.le()
         val n = bb.getInt(8)
         if (n < 0 || 12L + n * 4L + 4 > b.size) throw IOException("Jumlah string tidak valid")
         var p = 12 + n * 4

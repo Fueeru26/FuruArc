@@ -6,6 +6,8 @@ import com.furuarc.core.common.RandomSource
 import com.furuarc.core.common.readFully
 import java.io.IOException
 import java.nio.charset.Charset
+import com.furuarc.core.common.leI32 as u32
+import com.furuarc.core.common.leU16 as u16
 
 /**
  * CatSystem2 encrypted INT crypto (port from msg-tool, scripts/cat_system/archive).
@@ -154,8 +156,6 @@ object CatSystemCrypt {
     }
 
     // ---- password from the exe (PE32) ----
-    private fun u16(b: ByteArray, o: Int) = (b[o].toInt() and 0xff) or ((b[o + 1].toInt() and 0xff) shl 8)
-    private fun u32(b: ByteArray, o: Int) = u16(b, o) or (u16(b, o + 2) shl 16)
 
     /** Find a nested resource named [type]/[name] in a PE; null if absent. */
     fun findResource(pe: ByteArray, type: String, name: String): ByteArray? {

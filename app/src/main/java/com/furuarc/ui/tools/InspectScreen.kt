@@ -1,7 +1,6 @@
 package com.furuarc.ui.tools
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +35,7 @@ import com.furuarc.ui.textedit.PagedText
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
+import com.furuarc.ui.components.rememberFilePicker
 
 @Composable
 fun InspectScreen(vm: MainViewModel, onBrowse: () -> Unit, onUnpack: () -> Unit, onFormatTest: () -> Unit, onBack: () -> Unit) {
@@ -44,8 +44,8 @@ fun InspectScreen(vm: MainViewModel, onBrowse: () -> Unit, onUnpack: () -> Unit,
     val ts = ScriptStrings.of(lang)
     val c = checkStr(lang)
     val st by InspectJobs.state.collectAsState()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) InspectJobs.inspect(uri)
+    val pick = rememberFilePicker { uri ->
+        InspectJobs.inspect(uri)
     }
     val working = st.busy || st.hashing || st.deepRunning
     var pasted by remember(st.name) { mutableStateOf("") }

@@ -31,13 +31,6 @@ internal val ErrColor = Color(0xFFE57373)
 
 internal val WarnColor = Color(0xFFFFB74D)
 
-internal fun fmtBytes(b: Long): String = when {
-    b >= 1L shl 30 -> String.format("%.2f GB", b / 1073741824.0)
-    b >= 1L shl 20 -> String.format("%.2f MB", b / 1048576.0)
-    b >= 1L shl 10 -> String.format("%.1f KB", b / 1024.0)
-    else -> "$b B"
-}
-
 /** File name and size from a document URI. */
 internal fun queryNameSize(ctx: Context, uri: Uri): Pair<String, Long> {
     var name: String? = null
