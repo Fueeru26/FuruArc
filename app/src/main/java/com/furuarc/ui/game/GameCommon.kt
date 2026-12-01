@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.AccentBar
 
 private val thumbGate = Semaphore(3)
 
@@ -151,10 +152,7 @@ private fun ExtractDialog() {
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (running) {
                     Text(g.extractProg(GameExtract.done, GameExtract.total), color = p.text)
-                    LinearProgressIndicator(
-                        progress = if (GameExtract.total == 0) 0f else GameExtract.done.toFloat() / GameExtract.total,
-                        color = p.accent, modifier = Modifier.fillMaxWidth(),
-                    )
+                    AccentBar(if (GameExtract.total == 0) 0f else GameExtract.done.toFloat() / GameExtract.total)
                     Text(GameExtract.current, color = p.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 } else {
                     Text(g.extractDone(GameExtract.total, GameExtract.failed, GameExtract.folder), color = p.text)

@@ -3,7 +3,6 @@ package com.furuarc.ui.game
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
@@ -31,6 +30,7 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.components.rememberScrollState
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.Rounded
 
 /** Single game page: 4 menus (Audio, Images, Video, Text) then the game info card. */
 @Composable
@@ -70,7 +70,7 @@ fun GameScreen(onAudio: () -> Unit, onImage: () -> Unit, onVideo: () -> Unit, on
                 AppCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
                         val f = if (e != null) GameLibrary.displayCover(e) else null
-                        Box(Modifier.width(96.dp).aspectRatio(0.7f).clip(RoundedCornerShape(10.dp)).background(p.iconBg), contentAlignment = Alignment.Center) {
+                        Box(Modifier.width(96.dp).aspectRatio(0.7f).clip(Rounded.r10).background(p.iconBg), contentAlignment = Alignment.Center) {
                             if (f != null) FileImage(f, Modifier.fillMaxSize()) else Icon(AppIcons.Library, null, tint = p.muted, modifier = Modifier.size(32.dp))
                         }
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {

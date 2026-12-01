@@ -29,6 +29,14 @@ fun BusyBar() {
     }
 }
 
+/** Thin accent-coloured bar without a caption: indeterminate when [progress] is null, otherwise 0..1. */
+@Composable
+fun AccentBar(progress: Float? = null) {
+    val p = LocalPalette.current
+    if (progress == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
+    else LinearProgressIndicator(progress, Modifier.fillMaxWidth(), color = p.accent)
+}
+
 /** Progress bar + "Processing … NN%" + size/estimated remaining time + the file currently being processed. */
 @Composable
 fun ProgressBlock(s: UiState) {

@@ -14,7 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
@@ -89,6 +88,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.delay
+import com.furuarc.ui.components.Rounded
 
 /** Image Editor: the home page (projects) or, when a document is open, the layered editor. */
 @Composable
@@ -190,7 +190,7 @@ private fun ImgHome(onBack: () -> Unit) {
                         }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(p.field), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(64.dp).clip(Rounded.r10).background(p.field), contentAlignment = Alignment.Center) {
                             if (thumb != null) Image(thumb, null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                             else androidx.compose.material.Icon(AppIcons.Image, null, tint = p.muted)
                         }

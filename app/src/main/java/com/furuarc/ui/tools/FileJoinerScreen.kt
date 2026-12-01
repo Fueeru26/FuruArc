@@ -7,7 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.furuarc.core.common.formatFileSize
+import com.furuarc.ui.components.AccentBar
 
 /** Folder contents: files and subfolders. [dir] = path relative to the parent folder ("" = the selected folder). */
 internal fun listFolder(ctx: Context, tree: Uri, recursive: Boolean): List<RenEntry> {
@@ -326,7 +326,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
         if (busy) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(f.joinBusy, color = p.muted, fontSize = 13.sp)
-                LinearProgressIndicator(progress, Modifier.fillMaxWidth(), color = p.accent)
+                AccentBar(progress)
             }
         }
         note?.let { n -> item { NoteCard(n, f.close) { note = null } } }

@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,6 +41,7 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.AccentBar
 
 internal class RenEntry(val uri: Uri, val name: String, val isDir: Boolean, val dir: String, val size: Long)
 
@@ -334,7 +334,7 @@ LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding
         if (busy) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(f.renBusy, color = p.muted, fontSize = 13.sp)
-                LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
+                AccentBar()
             }
         }
         note?.let { n -> item { NoteCard(n, f.close) { note = null } } }

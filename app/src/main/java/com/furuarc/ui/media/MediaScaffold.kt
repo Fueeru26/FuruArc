@@ -30,9 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -109,6 +107,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.furuarc.core.common.formatFileSize
 import com.furuarc.core.common.formatDuration
+import com.furuarc.ui.components.AccentBar
+import com.furuarc.ui.components.Rounded
 
 private class MediaLock(val locked: Boolean, val onBlocked: () -> Unit)
 
@@ -248,7 +248,7 @@ private fun SampleDialog(kind: Int, data: SampleData, onClose: () -> Unit) {
                         for ((label, bm) in listOf(Pair(m.sampleSrc, srcBmp), Pair(m.sampleOut, outBmp))) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(label + (bm?.let { " · " + it.second } ?: ""), color = p.muted, fontSize = 12.sp)
-                                Box(Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(8.dp)).background(p.iconBg), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().height(170.dp).clip(Rounded.r8).background(p.iconBg), contentAlignment = Alignment.Center) {
                                     if (bm != null) Image(bm.first, null, Modifier.fillMaxWidth().height(170.dp), contentScale = ContentScale.Fit)
                                 }
                             }
@@ -583,7 +583,7 @@ LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bo
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(m.progress(minOf(st.index + 1, st.total), st.total, st.currentName), color = p.text, fontSize = 14.sp, maxLines = 2)
                         val f = st.overall()
-                        LinearProgressIndicator(f, Modifier.fillMaxWidth(), color = p.accent)
+                        AccentBar(f)
                         val pctI = (f * 100).toInt()
                         val elapsed = now - st.startedAt
                         val label = if (f >= 0.02f && elapsed > 2000L) {

@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +54,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.furuarc.core.common.formatFileSize
+import com.furuarc.ui.components.AccentBar
 
 // ======================= Duplicate File Finder =======================
 
@@ -256,8 +256,8 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (phase == 1) f.dupListing else f.dupHashing(doneFiles, totalFiles), color = p.muted, fontSize = 13.sp)
-                    if (phase == 1) LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
-                    else LinearProgressIndicator(progress, Modifier.fillMaxWidth(), color = p.accent)
+                    if (phase == 1) AccentBar()
+                    else AccentBar(progress)
                     SecondaryButton(f.cancel) { job?.cancel(); phase = 0 }
                 }
             }
@@ -297,7 +297,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                 item { PrimaryButton(f.dupDelete(selCount), selCount > 0 && !busy) { confirm = true } }
             }
         }
-        if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent) }
+        if (busy) item { AccentBar() }
         note?.let { n -> item { NoteCard(n, f.close) { note = null } } }
     }
 }
@@ -471,7 +471,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                     if (searching) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(f.hexSearching, color = p.muted, fontSize = 13.sp)
-                            LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
+                            AccentBar()
                             SecondaryButton(f.cancel) { job?.cancel(); searching = false }
                         }
                     } else {

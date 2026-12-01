@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.RadioButton
 import androidx.compose.material.RadioButtonDefaults
 import androidx.compose.material.Surface
@@ -51,6 +50,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.AccentBar
 
 /** Storage for Online Translation settings. A separate file so the API key can be excluded from backups. */
 private class OtPrefs(ctx: Context) {
@@ -470,7 +470,7 @@ LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp), 
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val st = status
                 if (running) {
-                    LinearProgressIndicator(if (prog.second > 0) prog.first.toFloat() / prog.second else 0f, Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar(if (prog.second > 0) prog.first.toFloat() / prog.second else 0f)
                     Text(o.progress(prog.first, prog.second), color = p.muted, fontSize = 13.sp)
                     SecondaryButton(o.cancel) { job?.cancel() }
                 } else {

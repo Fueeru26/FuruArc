@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
 import androidx.compose.material.Surface
@@ -89,6 +88,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.Rounded
 
 /** Image from a local file (cover) with memory cache. */
 @Composable
@@ -223,7 +223,7 @@ fun LibraryScreen(onOpen: (GameEntry) -> Unit) {
                     @Composable
                     fun Tool(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, on: Boolean, tint: Color, click: () -> Unit) {
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(p.card).clickable(enabled = on) { click() }.padding(vertical = 10.dp),
+                            Modifier.weight(1f).clip(Rounded.r12).background(p.card).clickable(enabled = on) { click() }.padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) { Icon(icon, desc, tint = if (on) tint else p.muted) }
                     }
@@ -425,7 +425,7 @@ private fun CoverBody(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PickerCard(AppIcons.Image, g.dlgCover, coverName, AppIcons.FolderUpload, onLocal)
         if (preview != null) {
-            FileImage(preview, Modifier.height(150.dp).aspectRatio(0.7f).clip(RoundedCornerShape(10.dp)).align(Alignment.CenterHorizontally))
+            FileImage(preview, Modifier.height(150.dp).aspectRatio(0.7f).clip(Rounded.r10).align(Alignment.CenterHorizontally))
         }
         Text(g.coverNetTitle, color = p.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -518,7 +518,7 @@ private fun HitCell(h: CoverHit, modifier: Modifier, onClick: () -> Unit) {
             try { CoverSearch.thumbBitmap(h, 300)?.also { Thumbs.put(k, it) } } catch (e: Exception) { null }
         }
     }
-    Box(modifier.staggeredEntrance().scrollJelly().clickableScale(pressed = 0.92f, ripple = false, onClick = onClick).aspectRatio(0.66f).clip(RoundedCornerShape(8.dp)).background(p.iconBg), contentAlignment = Alignment.BottomCenter) {
+    Box(modifier.staggeredEntrance().scrollJelly().clickableScale(pressed = 0.92f, ripple = false, onClick = onClick).aspectRatio(0.66f).clip(Rounded.r8).background(p.iconBg), contentAlignment = Alignment.BottomCenter) {
         val b = bmp
         if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         if (h.title.isNotEmpty()) {
@@ -539,7 +539,7 @@ private fun GameCard(e: GameEntry, modifier: Modifier, onOpen: () -> Unit, onRen
         else FileImage(f, Modifier.fillMaxSize())
         val showEngine = LocalShowEngineLabel.current
         if ((showEngine && e.engine.isNotEmpty()) || e.missing) {
-            Box(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xB3000000)).padding(horizontal = 6.dp, vertical = 2.dp)) {
+            Box(Modifier.align(Alignment.BottomStart).padding(6.dp).clip(Rounded.r6).background(Color(0xB3000000)).padding(horizontal = 6.dp, vertical = 2.dp)) {
                 Text(if (e.missing) g.missing else e.engine, color = if (e.missing) Color(0xFFFFB74D) else Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

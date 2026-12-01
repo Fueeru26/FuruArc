@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -45,6 +44,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.Rounded
 
 @Composable
 fun GameVideoScreen(onBack: () -> Unit) {
@@ -92,7 +92,7 @@ fun GameVideoScreen(onBack: () -> Unit) {
                 ItemRow(a.id in sel, a.id in fav, { GameFav.toggle(a.id) },
                     { if (selMode) sel = toggled(sel, a.id) else play = a },
                     { selMode = true; sel = toggled(sel, a.id) }) {
-                    AssetThumb(a, null, 256, Modifier.width(112.dp).height(64.dp).clip(RoundedCornerShape(8.dp)))
+                    AssetThumb(a, null, 256, Modifier.width(112.dp).height(64.dp).clip(Rounded.r8))
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(a.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = p.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(formatBytes(a.size), fontSize = 12.sp, color = p.muted)

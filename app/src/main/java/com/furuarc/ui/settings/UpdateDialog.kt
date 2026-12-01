@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +25,7 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.components.rememberScrollState
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.AccentBar
 
 private fun openUrl(ctx: Context, url: String) {
     try {
@@ -96,7 +96,7 @@ fun UpdateDialog(onDismiss: () -> Unit) {
         when {
             dl is DownloadState.Running -> {
                 Text(info?.tag ?: "", color = p.text, fontSize = 15.sp)
-                LinearProgressIndicator(if (dl.total > 0) dl.done.toFloat() / dl.total else 0f, Modifier.fillMaxWidth(), color = p.accent)
+                AccentBar(if (dl.total > 0) dl.done.toFloat() / dl.total else 0f)
                 Text(
                     if (dl.total > 0) "${mb(dl.done)} / ${mb(dl.total)}  ·  ${(dl.done * 100 / dl.total).toInt()}%" else mb(dl.done),
                     color = p.muted, fontSize = 13.sp,

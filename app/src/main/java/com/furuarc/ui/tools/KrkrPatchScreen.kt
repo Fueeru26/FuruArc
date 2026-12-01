@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +30,7 @@ import com.furuarc.ui.rpgm.MenuListScreen
 import com.furuarc.ui.rpgm.MenuSpec
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.AccentBar
 
 /** Group menu: Classic KiriKiri patch and KiriKiri Z patch. */
 @Composable
@@ -67,7 +67,7 @@ fun KrkrPatchScreen(z: Boolean = false, onBack: () -> Unit) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(if (st.listing) "…" else c.progress(st.label, st.step + 1, st.steps), color = p.muted, fontSize = 13.sp)
-                        LinearProgressIndicator(if (st.steps > 0) st.step.toFloat() / st.steps else 0f, Modifier.fillMaxWidth(), color = p.accent)
+                        AccentBar(if (st.steps > 0) st.step.toFloat() / st.steps else 0f)
                         SecondaryButton(c.cancel) { jobs.cancel() }
                     }
                 }

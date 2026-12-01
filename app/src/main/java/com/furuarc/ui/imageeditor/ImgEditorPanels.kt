@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
@@ -42,6 +41,7 @@ import com.furuarc.ui.theme.LocalPalette
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import com.furuarc.ui.components.Rounded
 
 private fun Layer.uniformScale() = (abs(sx) + abs(sy)) / 2f
 
@@ -263,7 +263,7 @@ internal fun MoreSheet(st: EdState, onExport: () -> Unit, onSave: () -> Unit, on
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.forEach { (label, act) ->
                         Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(p.field).clickable { act() }.padding(horizontal = 10.dp, vertical = 12.dp),
+                            Modifier.weight(1f).clip(Rounded.r10).background(p.field).clickable { act() }.padding(horizontal = 10.dp, vertical = 12.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) { Text(label, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2) }
                     }
@@ -292,7 +292,7 @@ internal fun HistorySheet(st: EdState) {
             for (i in labels.indices.reversed()) {
                 val cur = i == doc.historyIndex
                 Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (cur) p.accent.copy(alpha = 0.18f) else p.field)
+                    Modifier.fillMaxWidth().clip(Rounded.r8).background(if (cur) p.accent.copy(alpha = 0.18f) else p.field)
                         .clickable { doc.jump(i) }.padding(horizontal = 10.dp, vertical = 9.dp),
                 ) { Text("${i}. ${labels[i]}", color = if (cur) p.accent else p.text, fontSize = 13.sp, fontWeight = if (cur) FontWeight.Bold else null, maxLines = 1) }
             }

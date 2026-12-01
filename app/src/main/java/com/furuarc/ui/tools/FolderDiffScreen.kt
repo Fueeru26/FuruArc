@@ -6,10 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +31,8 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.AccentBar
+import com.furuarc.ui.components.Rounded
 
 /** Folder Compare: original folder vs edited folder, with the option to copy the changed and new files to another folder. */
 @Composable
@@ -63,7 +63,7 @@ fun FolderDiffScreen(onBack: () -> Unit) {
             item {
                 LabelSection(d.optTitle) {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { FolderDiffJobs.setDeep(!st.deep) },
+                        Modifier.fillMaxWidth().clip(Rounded.r10).clickable { FolderDiffJobs.setDeep(!st.deep) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = st.deep, onCheckedChange = { FolderDiffJobs.setDeep(it) }, colors = CheckboxDefaults.colors(checkedColor = p.accent))
@@ -84,7 +84,7 @@ fun FolderDiffScreen(onBack: () -> Unit) {
             if (st.copyDone && !st.done) item { Text(d.copyResult(st.copied, st.copyFailed), color = if (st.copyFailed > 0) androidx.compose.ui.graphics.Color(0xFFE53935) else p.accent, fontSize = 14.sp) }
             if (busy) item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LinearProgressIndicator(progress = st.progress, modifier = Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar(st.progress)
                     if (st.label.isNotEmpty()) Text(st.label, color = p.muted, fontSize = 12.sp, maxLines = 1)
                 }
             }

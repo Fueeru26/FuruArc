@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +54,7 @@ import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.components.rememberFolderPicker
+import com.furuarc.ui.components.AccentBar
 
 private val GREEN = Color(0xFF81C784)
 private val AMBER = Color(0xFFFFB74D)
@@ -204,7 +204,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(c.folderProgress(st.done, st.total), color = p.muted, fontSize = 13.sp)
-                    LinearProgressIndicator(if (st.total > 0) st.done.toFloat() / st.total else 0f, Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar(if (st.total > 0) st.done.toFloat() / st.total else 0f)
                     SecondaryButton(checkCancel(LocalLang.current)) { FolderJobs.cancel() }
                 }
             }
@@ -307,7 +307,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (st.label.isEmpty()) "…" else st.label, color = p.muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    LinearProgressIndicator(st.progress, Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar(st.progress)
                     SecondaryButton(checkCancel(LocalLang.current)) { CompareJobs.cancel() }
                 }
             }
@@ -420,7 +420,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                             Pair(c.trLongest, r.longest.toString()),
                         ) + (if (r.dupKeys > 0) listOf(Pair(c.trDupKeys, r.dupKeys.toString())) else emptyList()),
                     )
-                    LinearProgressIndicator(pct / 100f, Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar(pct / 100f)
                 }
             }
             item { Text(c.trMaxLen, color = p.muted, fontSize = 12.sp) }

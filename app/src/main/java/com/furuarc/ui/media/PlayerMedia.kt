@@ -60,6 +60,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.Rounded
 
 internal val SPEEDS = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 
@@ -454,13 +455,13 @@ internal fun VideoPane(fullscreen: Boolean = false) {
                     Text(
                         cue.text, color = Color.White, fontSize = ((if (fullscreen) 18f else 14f) * MediaPrefs.subSize / 100f).sp, textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = if (fullscreen && ui) 96.dp else 14.dp)
-                            .background(Color(0x99000000), RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            .background(Color(0x99000000), Rounded.r6).padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
             }
             if (failed) Text(pl.loadFail, color = Color.White, modifier = Modifier.padding(24.dp))
             if (hint.isNotEmpty()) {
-                Text(hint, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color(0x99000000), RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 8.dp))
+                Text(hint, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color(0x99000000), Rounded.r10).padding(horizontal = 14.dp, vertical = 8.dp))
             }
         }
     }

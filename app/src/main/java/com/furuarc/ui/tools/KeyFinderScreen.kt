@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +35,7 @@ import com.furuarc.ui.rpgm.ErrorCard
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.components.rememberFolderPicker
+import com.furuarc.ui.components.AccentBar
 
 private const val KF_PAGE = 50
 
@@ -71,9 +71,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (st.listing) "…" else c.kfProgress(st.label, st.step, st.steps), color = p.muted, fontSize = 13.sp)
-                    LinearProgressIndicator(
-                        if (st.steps > 0) st.step.toFloat() / st.steps else 0f, Modifier.fillMaxWidth(), color = p.accent,
-                    )
+                    AccentBar(if (st.steps > 0) st.step.toFloat() / st.steps else 0f)
                     SecondaryButton(if (c.kfAnalyze == "Analisis") "Batalkan" else "Cancel") { KeyFinderJobs.cancel() }
                 }
             }

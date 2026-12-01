@@ -8,9 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,6 +49,8 @@ import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.AccentBar
+import com.furuarc.ui.components.Rounded
 
 /** Page of all plugin information from the scan: search + 50 per page. */
 @Composable
@@ -104,7 +104,7 @@ internal fun IssueCard(pl: PluginStr, i: PluginIssue, onIgnore: ((PluginIssue, B
             if (conf != null) Text(conf, color = p.muted, fontSize = 11.sp)
             if (i.code.isNotEmpty()) {
                 if (open) {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(p.trailingBg).horizontalScroll(rememberScrollState()).padding(10.dp)) {
+                    Box(Modifier.fillMaxWidth().clip(Rounded.r8).background(p.trailingBg).horizontalScroll(rememberScrollState()).padding(10.dp)) {
                         Text(i.code, color = p.text, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace, softWrap = false)
                     }
                 } else Text("▸ " + pl.tapForCode, color = p.accent, fontSize = 11.sp)
@@ -222,7 +222,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
         if (st.busy) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(pl.scanning, color = p.muted, fontSize = 13.sp)
-                LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
+                AccentBar()
             }
         }
         val err = st.error

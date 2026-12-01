@@ -58,6 +58,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.Rounded
 
 private fun dimsOf(ctx: android.content.Context, a: GAsset): String? {
     if (a.enc || a.special || a.arc != null) return null
@@ -119,8 +120,8 @@ fun GameImageScreen(onBack: () -> Unit) {
                         val a = iv.value
                         val chosen = a.id in sel
                         Box(
-                            Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
-                                .then(if (chosen) Modifier.border(3.dp, p.accent, RoundedCornerShape(8.dp)) else Modifier)
+                            Modifier.weight(1f).aspectRatio(1f).clip(Rounded.r8)
+                                .then(if (chosen) Modifier.border(3.dp, p.accent, Rounded.r8) else Modifier)
                                 .tapLong({ if (selMode) sel = toggled(sel, a.id) else open = iv.index }, { selMode = true; sel = toggled(sel, a.id) }),
                         ) {
                             AssetThumb(a, idx?.key, 256, Modifier.fillMaxSize())

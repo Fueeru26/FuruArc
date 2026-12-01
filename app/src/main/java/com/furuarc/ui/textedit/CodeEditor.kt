@@ -56,6 +56,7 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.components.rememberScrollState
 import com.furuarc.ui.media.CheckRow
 import com.furuarc.ui.theme.LocalPalette
+import com.furuarc.ui.components.Rounded
 
 internal class HlSpan(color: Int) : ForegroundColorSpan(color)
 
@@ -509,7 +510,7 @@ internal fun SymbolBar(ctl: EditorCtl) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (sym in SYMBOLS) {
             Box(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(p.card).border(1.dp, p.outline, RoundedCornerShape(8.dp))
+                Modifier.clip(Rounded.r8).background(p.card).border(1.dp, p.outline, Rounded.r8)
                     .clickable { ctl.insertAtCursor(if (sym == "⇥") "\t" else sym) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,

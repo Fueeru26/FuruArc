@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -164,7 +163,7 @@ fun PageNav(page: Int, pages: Int, onPage: (Int) -> Unit, modifier: Modifier = M
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { SecondaryButton("‹", page > 0) { onPage(page - 1) } }
         Box(
-            Modifier.weight(2f).clip(RoundedCornerShape(8.dp)).clickable { text = (page + 1).toString(); dlg = true }.padding(vertical = 10.dp),
+            Modifier.weight(2f).clip(Rounded.r8).clickable { text = (page + 1).toString(); dlg = true }.padding(vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) { Text(label, color = p.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1) }
         Box(Modifier.weight(1f)) { SecondaryButton("›", page < pages - 1) { onPage(page + 1) } }

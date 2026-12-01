@@ -8,7 +8,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Slider
@@ -33,6 +32,7 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.textedit.DlgBtn
 import com.furuarc.ui.theme.LocalPalette
 import kotlin.math.roundToInt
+import com.furuarc.ui.components.Rounded
 
 internal val IMG_SWATCHES = intArrayOf(
     0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFF808080.toInt(), 0xFFE53935.toInt(), 0xFFFB8C00.toInt(), 0xFFFDD835.toInt(),
@@ -70,7 +70,7 @@ internal fun ISlider(
 internal fun IChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(if (selected) p.accent else p.field).clickable(onClick = onClick)
+        Modifier.clip(Rounded.r10).background(if (selected) p.accent else p.field).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
         Text(label, color = if (selected) p.onAccent else p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -82,7 +82,7 @@ internal fun IChip(label: String, selected: Boolean, onClick: () -> Unit) {
 internal fun IDockBtn(icon: ImageVector, label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPalette.current
     Column(
-        Modifier.width(66.dp).clip(RoundedCornerShape(12.dp)).background(if (selected) p.accent.copy(alpha = 0.18f) else Color.Transparent)
+        Modifier.width(66.dp).clip(Rounded.r12).background(if (selected) p.accent.copy(alpha = 0.18f) else Color.Transparent)
             .clickable(enabled = enabled, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -95,7 +95,7 @@ internal fun IDockBtn(icon: ImageVector, label: String, selected: Boolean, enabl
 internal fun ISmallBtn(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val p = LocalPalette.current
     Box(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(p.field).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.clip(Rounded.r10).background(p.field).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
     ) { Text(label, color = if (enabled) p.text else p.muted.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
 }
 
@@ -136,7 +136,7 @@ internal fun IColorDialog(initial: Int, e: ImageEditStr, onDismiss: () -> Unit, 
         DlgBtn(e.cancel, false, onClick = onDismiss)
         DlgBtn(e.ok, true) { onOk(cur or 0xFF000000.toInt()) }
     }) {
-        Box(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(cur)))
+        Box(Modifier.fillMaxWidth().height(40.dp).clip(Rounded.r10).background(Color(cur)))
         ISlider(e.hue, h, 0f, 360f, { upd(it, s, v) })
         ISlider(e.sat, s * 100f, 0f, 100f, { upd(h, it / 100f, v) })
         ISlider(e.value, v * 100f, 0f, 100f, { upd(h, s, it / 100f) })
@@ -157,7 +157,7 @@ internal fun IPanel(maxH: Dp = 250.dp, content: @Composable ColumnScope.() -> Un
 @Composable
 internal fun LayerThumb(l: com.furuarc.core.image.Layer, size: Dp) {
     val p = LocalPalette.current
-    Box(Modifier.size(size).clip(RoundedCornerShape(6.dp)).background(Color(0x33888888)).border(1.dp, p.cardBorder, RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(Rounded.r6).background(Color(0x33888888)).border(1.dp, p.cardBorder, Rounded.r6), contentAlignment = Alignment.Center) {
         val b = l.bmp
         when {
             b != null -> Image(b.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())

@@ -4,7 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +35,7 @@ import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.LocalStr
 import com.furuarc.ui.components.rememberFilePicker
+import com.furuarc.ui.components.AccentBar
 
 @Composable
 fun InspectScreen(vm: MainViewModel, onBrowse: () -> Unit, onUnpack: () -> Unit, onFormatTest: () -> Unit, onBack: () -> Unit) {
@@ -72,7 +72,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(ts.inspectWorking, color = p.muted, fontSize = 13.sp)
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar()
                 }
             }
         }
@@ -130,7 +130,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(ts.inspectHashRun, color = p.muted, fontSize = 13.sp)
-                        LinearProgressIndicator(st.hashProgress, Modifier.fillMaxWidth(), color = p.accent)
+                        AccentBar(st.hashProgress)
                         SecondaryButton(ts.inspectCancel) { InspectJobs.cancel() }
                     }
                 }
@@ -142,10 +142,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text("${ts.inspectDeepRun}: ${st.deepDone}/${st.deepTotal}", color = p.muted, fontSize = 13.sp)
-                            LinearProgressIndicator(
-                                if (st.deepTotal > 0) st.deepDone.toFloat() / st.deepTotal else 0f,
-                                Modifier.fillMaxWidth(), color = p.accent,
-                            )
+                            AccentBar(if (st.deepTotal > 0) st.deepDone.toFloat() / st.deepTotal else 0f)
                             SecondaryButton(ts.inspectCancel) { InspectJobs.cancel() }
                         }
                     }

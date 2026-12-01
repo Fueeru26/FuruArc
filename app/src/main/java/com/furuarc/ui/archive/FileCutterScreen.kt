@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.furuarc.core.common.formatFileSize
+import com.furuarc.ui.components.AccentBar
 
 /** File Cutter: take [n] bytes from the start, middle (from an offset), or end of a file and save as a small file. */
 @Composable
@@ -195,7 +195,7 @@ LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bo
         if (busy) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(c.cutBusy, color = p.muted, fontSize = 13.sp)
-                LinearProgressIndicator(progress, Modifier.fillMaxWidth(), color = p.accent)
+                AccentBar(progress)
             }
         }
         note?.let { (txt, ok) ->

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,6 +57,7 @@ import com.furuarc.ui.theme.LocalPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.AccentBar
 
 private const val NO_PER_PAGE = 50
 
@@ -290,7 +290,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Hint(n.loading)
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = p.accent)
+                    AccentBar()
                 }
             }
         } else {
@@ -311,7 +311,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                 if (busy && scanBusy) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(busyText ?: "", color = p.muted, fontSize = 13.sp)
-                        LinearProgressIndicator(progress, Modifier.fillMaxWidth(), color = p.accent)
+                        AccentBar(progress)
                     }
                 }
                 if (preview != null && !fresh) Hint(n.stale)
@@ -354,7 +354,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
         if (busy && !scanBusy) item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(busyText ?: "", color = p.muted, fontSize = 13.sp)
-                LinearProgressIndicator(progress, Modifier.fillMaxWidth(), color = p.accent)
+                AccentBar(progress)
             }
         }
 

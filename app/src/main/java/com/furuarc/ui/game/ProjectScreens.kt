@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Checkbox
 import androidx.compose.material.CheckboxDefaults
@@ -47,6 +46,7 @@ import com.furuarc.ui.theme.LabelSection
 import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.tools.ExportBar
+import com.furuarc.ui.components.Rounded
 
 /** Create Project menu: one card per kind of project (for now only the Translation Project). */
 @Composable
@@ -197,7 +197,7 @@ fun ProjectScreen(id: String, onStep: (Project, Int) -> Unit, onDuplicate: (Stri
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Box(Modifier.weight(1f)) { if (step == nextStep) PrimaryButton(j.next, true) { onStep(pr, step) } else SecondaryButton(j.open) { onStep(pr, step) } }
                                 Row(
-                                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).clickable { Projects.setState(pr, step, if (st == Projects.ST_DONE) Projects.ST_OPEN else Projects.ST_DONE) },
+                                    Modifier.weight(1f).clip(Rounded.r10).clickable { Projects.setState(pr, step, if (st == Projects.ST_DONE) Projects.ST_OPEN else Projects.ST_DONE) },
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Checkbox(checked = st == Projects.ST_DONE, onCheckedChange = { Projects.setState(pr, step, if (it) Projects.ST_DONE else Projects.ST_OPEN) }, colors = CheckboxDefaults.colors(checkedColor = p.accent))

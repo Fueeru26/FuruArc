@@ -60,6 +60,7 @@ import com.furuarc.ui.theme.LocalLang
 import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.theme.cardClickable
 import com.furuarc.ui.theme.clickableScale
+import com.furuarc.ui.components.Rounded
 
 private val STAR_ON = Color(0xFFFFC107)
 
@@ -161,7 +162,7 @@ private fun SectionHeader(title: String, action: String?, icon: androidx.compose
         Text(title, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (action != null && icon != null) Icon(
             icon, action, tint = if (p.dark) Color.White else Color.Black,
-            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onAction).padding(6.dp).size(22.dp),
+            modifier = Modifier.clip(Rounded.r12).clickable(onClick = onAction).padding(6.dp).size(22.dp),
         )
         else if (action != null) Text(action, color = p.accent, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onAction).padding(4.dp))
     }
@@ -315,7 +316,7 @@ private fun QuickEditor(all: List<Feature>, byId: Map<String, Feature>, onDismis
                     Row(
                         Modifier.fillMaxWidth().height(rowH).zIndex(if (dragging) 1f else 0f)
                             .graphicsLayer { translationY = if (dragging) dragOff else 0f }
-                            .clip(RoundedCornerShape(8.dp)).background(if (dragging) p.iconBg else Color.Transparent),
+                            .clip(Rounded.r8).background(if (dragging) p.iconBg else Color.Transparent),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(

@@ -62,6 +62,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.furuarc.ui.components.Rounded
 
 private fun openStream(ctx: android.content.Context, it: MItem): InputStream? =
     if (it.uri != null) ctx.contentResolver.openInputStream(it.uri) else if (it.path != null) FileInputStream(it.path) else null
@@ -230,7 +231,7 @@ internal fun GalleryTab(onOpen: (Int) -> Unit) {
                                         val on = gi in sel
                                         if (on) Box(Modifier.fillMaxSize().background(p.accent.copy(alpha = 0.35f)))
                                         Box(
-                                            Modifier.align(Alignment.TopStart).padding(5.dp).size(24.dp).clip(RoundedCornerShape(12.dp))
+                                            Modifier.align(Alignment.TopStart).padding(5.dp).size(24.dp).clip(Rounded.r12)
                                                 .background(if (on) p.accent else Color(0x88000000)),
                                             contentAlignment = Alignment.Center,
                                         ) { if (on) Icon(Icons.Default.Check, null, tint = p.onAccent, modifier = Modifier.size(16.dp)) }

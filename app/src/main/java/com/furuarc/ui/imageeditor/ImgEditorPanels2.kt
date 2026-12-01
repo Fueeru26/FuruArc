@@ -142,6 +142,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import com.furuarc.ui.components.Rounded
 
 // ---------------------------------------------------------------- shared bits
 
@@ -150,7 +151,7 @@ import kotlin.math.roundToInt
 private fun CompareBtn(st: EdState) {
     val p = LocalPalette.current
     Box(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(if (st.compare) p.accent else p.field)
+        Modifier.clip(Rounded.r10).background(if (st.compare) p.accent else p.field)
             .pointerInput(st) { detectTapGestures(onPress = { st.holdCompare(true); try { tryAwaitRelease() } finally { st.holdCompare(false) } }) }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) { Text(st.e.beforeAfter, color = if (st.compare) p.onAccent else p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
@@ -259,7 +260,7 @@ private fun CurveEditor(st: EdState, ch: Int) {
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Canvas(
-            Modifier.size(210.dp).clip(RoundedCornerShape(8.dp)).background(p.field)
+            Modifier.size(210.dp).clip(Rounded.r8).background(p.field)
                 .pointerInput(ch) {
                     detectTapGestures(onDoubleTap = { off ->
                         val arr = current()
@@ -405,7 +406,7 @@ internal fun SelectionPanel(st: EdState) {
 private fun ATile(onTap: () -> Unit, onLong: () -> Unit, fav: Boolean, content: @Composable BoxScope.() -> Unit) {
     val p = LocalPalette.current
     Box(
-        Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(p.field).border(if (fav) 2.dp else 0.dp, if (fav) p.accent else Color.Transparent, RoundedCornerShape(10.dp))
+        Modifier.size(52.dp).clip(Rounded.r10).background(p.field).border(if (fav) 2.dp else 0.dp, if (fav) p.accent else Color.Transparent, Rounded.r10)
             .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onLongPress = { onLong() }) },
         contentAlignment = Alignment.Center, content = content,
     )
@@ -544,7 +545,7 @@ internal fun LayersSheet(st: EdState, onAddImage: () -> Unit) {
                 val sibCount = doc.layers.count { doc.parentOf(it) == doc.parentOf(l) }
                 val sibIdx = doc.layers.filter { doc.parentOf(it) == doc.parentOf(l) }.indexOf(l)
                 Row(
-                    Modifier.fillMaxWidth().padding(start = (indent * 22).dp).clip(RoundedCornerShape(10.dp))
+                    Modifier.fillMaxWidth().padding(start = (indent * 22).dp).clip(Rounded.r10)
                         .background(if (sel) p.accent.copy(alpha = 0.16f) else p.field)
                         .clickable { if (st.multiMode) st.toggleMulti(l.id) else { doc.activeId = l.id; doc.touch() } }.padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
