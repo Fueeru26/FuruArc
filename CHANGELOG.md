@@ -21,6 +21,10 @@ All notable changes to FuruArc are listed here.
   - **Clean Up Project**: Unpack archive, Scan assets, Find duplicates (delete the copies), Tidy file names (Name Optimization), Shrink assets (Mixed Converter), Pack archive. Unpack, Convert and Pack are marked Done automatically.
   - **Localize Assets Project**: Unpack archive, View assets (Media Player), Edit images (Image Editor), Convert assets (Mixed Converter), Compare with the original, Pack archive. For translating text inside game images. Unpack, Convert and Pack are marked Done automatically.
 
+### Changed
+
+- The source code is reorganised into feature folders (`app`, `engine`, `jobs`, `core/<feature>`, `ui/<feature>`) so each file has one clear place. Only file locations and package names change; the app behaves the same.
+
 ### Fixed
 - **XP3 with a per-file key**: some older KiriKiri games XOR every file with the low byte of its own Adler-32 (stored in the archive index), so images and sounds looked broken with a single XOR key. The automatic key detection now recognises this (shown as "Per-file (Adler-32)") and unpacking decrypts each file with its own key.
 - **Debug APK updates**: every debug build is signed with the same fixed debug keystore (`app/debug.keystore`, public, debug only), so a new debug APK installs over the installed one instead of failing with "Package conflicts with the existing one". The first install after this change still needs the old debug app to be uninstalled once. Release signing is unchanged.

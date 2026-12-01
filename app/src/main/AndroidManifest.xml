@@ -29,21 +29,21 @@
         </provider>
 
         <service
-            android:name=".ProcessService"
+            android:name=".app.ProcessService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
         <service
-            android:name=".PlayerService"
+            android:name=".app.PlayerService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
         <receiver
-            android:name=".PlayerReceiver"
+            android:name=".app.PlayerReceiver"
             android:exported="false" />
 
         <activity
-            android:name=".MainActivity"
+            android:name=".app.MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode"
             android:supportsPictureInPicture="true"
@@ -76,7 +76,7 @@
         <!-- "Open with…" / "Share" for every other file type; can be switched off in App Settings -->
         <activity-alias
             android:name=".OpenWithAny"
-            android:targetActivity=".MainActivity"
+            android:targetActivity=".app.MainActivity"
             android:exported="true"
             android:enabled="true">
             <intent-filter>

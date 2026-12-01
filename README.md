@@ -298,14 +298,17 @@ FuruArc/
 │       ├── res/                          Icons, engine covers, backup rules
 │       └── java/
 │           ├── com/furuarc/
-│           │   ├── MainActivity.kt       Navigation and app shell
-│           │   ├── *Jobs.kt              Long-running jobs (RPGM, scripts, media, plugins, inspection)
-│           │   ├── core/                 Archive interfaces, format registry, readers/writers, update checker
+│           │   ├── app/                  MainActivity, MainViewModel, foreground services, navigation state
+│           │   ├── engine/               Engine model (supported engines and their tools)
+│           │   ├── jobs/                 Long-running jobs (RPGM, scripts, media, plugins, inspection, KiriKiri patch)
+│           │   ├── core/                 Logic by feature: common, image, audio, media, script/<engine>, rpgm, renpy,
+│           │   │                         kirikiri, game, plugin, check, keys, translate, text, unity, update, project
 │           │   ├── formats/              One file per engine archive format
 │           │   ├── storage/              Storage Access Framework helpers
 │           │   ├── settings/             App settings
 │           │   ├── i18n/                 UI strings (ID/EN) and JA/ZH/KO translation data
-│           │   └── ui/                   Compose screens, components and theme
+│           │   └── ui/                   Compose screens by feature (components, theme, nav, home, media, imageeditor,
+│           │                             rpgm, textedit, game, tools, archive, settings, common)
 │           ├── net/sourceforge/lame/     java-lame (LGPL), MP3 encoder
 │           └── org/xiph/                 vorbis-java (BSD-style), OGG/Vorbis encoder
 ├── docs/

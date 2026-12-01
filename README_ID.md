@@ -297,14 +297,17 @@ FuruArc/
 │       ├── res/                          Ikon, cover engine, aturan backup
 │       └── java/
 │           ├── com/furuarc/
-│           │   ├── MainActivity.kt       Navigasi dan kerangka aplikasi
-│           │   ├── *Jobs.kt              Tugas panjang (RPGM, skrip, media, plugin, pemeriksaan)
-│           │   ├── core/                 Antarmuka arsip, registri format, pembaca/penulis, pemeriksa pembaruan
+│           │   ├── app/                  MainActivity, MainViewModel, service latar depan, state navigasi
+│           │   ├── engine/               Model engine (engine yang didukung dan alatnya)
+│           │   ├── jobs/                 Tugas panjang (RPGM, skrip, media, plugin, pemeriksaan, patch KiriKiri)
+│           │   ├── core/                 Logika per fitur: common, image, audio, media, script/<engine>, rpgm, renpy,
+│           │   │                         kirikiri, game, plugin, check, keys, translate, text, unity, update, project
 │           │   ├── formats/              Satu file per format arsip engine
 │           │   ├── storage/              Helper Storage Access Framework
 │           │   ├── settings/             Pengaturan aplikasi
 │           │   ├── i18n/                 Teks UI (ID/EN) dan data terjemahan JA/ZH/KO
-│           │   └── ui/                   Layar Compose, komponen dan tema
+│           │   └── ui/                   Layar Compose per fitur (components, theme, nav, home, media, imageeditor,
+│           │                             rpgm, textedit, game, tools, archive, settings, common)
 │           ├── net/sourceforge/lame/     java-lame (LGPL), encoder MP3
 │           └── org/xiph/                 vorbis-java (gaya BSD), encoder OGG/Vorbis
 ├── docs/

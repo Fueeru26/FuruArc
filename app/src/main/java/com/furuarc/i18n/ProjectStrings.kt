@@ -130,7 +130,7 @@ class ProjectStr(private val lang: Lang) {
     val duplicate get() = p("Duplikat proyek", "Duplicate project", "プロジェクトを複製", "复制项目", "프로젝트 복제")
     val copySuffix get() = p(" (salinan)", " (copy)", "（コピー）", "（副本）", " (복사본)")
     val reportTitle get() = p("Laporan proyek", "Project report", "プロジェクトレポート", "项目报告", "프로젝트 보고서")
-    fun reportText(pr: com.furuarc.core.Project): String {
+    fun reportText(pr: com.furuarc.core.project.Project): String {
         val sb = StringBuilder()
         val date = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
         sb.append(typeTitle(pr.type)).append(": ").append(pr.name).append('\n')

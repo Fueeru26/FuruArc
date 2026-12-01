@@ -4,9 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
-import com.furuarc.core.ConflictPolicy
-import com.furuarc.core.PackInput
-import com.furuarc.core.RandomSource
+import com.furuarc.core.common.ConflictPolicy
+import com.furuarc.core.common.PackInput
+import com.furuarc.core.common.RandomSource
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.OutputStream
