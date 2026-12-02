@@ -278,7 +278,7 @@ fun App(vm: MainViewModel) {
             Screen.TEXTEDIT -> screen = if (com.furuarc.core.project.Projects.active != null) Screen.PROJECT else Screen.SUPPORT
             Screen.TEXTEDIT_PLAIN, Screen.TEXTEDIT_STRUCT, Screen.TEXTEDIT_BULK -> screen = Screen.TEXTEDIT
             Screen.MEDIA_AUDIO, Screen.MEDIA_IMAGE, Screen.MEDIA_VIDEO, Screen.MEDIA_MIXED, Screen.MEDIA_TEXT -> { if (com.furuarc.core.project.Projects.active != null) backToProject() else { MediaJobs.clear(); screen = Screen.MEDIA } }
-            Screen.MEDIA_SPECIAL -> { MediaJobs.clear(); if (com.furuarc.ui.media.SpecialNav.engine != null) com.furuarc.ui.media.SpecialNav.engine = null else screen = Screen.MEDIA }
+            Screen.MEDIA_SPECIAL -> { MediaJobs.clear(); if (!com.furuarc.ui.media.SpecialNav.back()) screen = Screen.MEDIA }
             Screen.FILERENAME -> screen = if (com.furuarc.core.project.Projects.active != null) Screen.PROJECT else Screen.FILETOOLS
             Screen.FILECUT, Screen.FILESPLIT, Screen.FILEJOIN -> screen = Screen.FILETOOLS
             Screen.INSPECT_COMPARE -> { CompareJobs.clear(); screen = if (com.furuarc.core.project.Projects.active != null) Screen.PROJECT else Screen.FILECHECK }

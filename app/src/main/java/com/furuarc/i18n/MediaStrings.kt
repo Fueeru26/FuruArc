@@ -289,6 +289,43 @@ class MediaStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID
         "CRX images become .png (24-bit, 32-bit with alpha, or paletted). Differential CRX (CRXD, e.g. facial expressions) is merged with its base image automatically; the base file must be selected/present in the same folder (its name is stored in the file). Zstd-compressed CRX (newer versions) is not supported yet.",
     )
 
+    // ---- Konversi ke Aset Khusus (kebalikan Konverter Aset Khusus) ----
+    val spToBasic get() = t("Konversi ke Aset Dasar", "Convert to Basic Assets")
+    val spToBasicSub get() = t("Ubah aset khusus menjadi PNG, JPG, OGG atau WAV", "Turn special assets into PNG, JPG, OGG or WAV")
+    val spToSpecial get() = t("Konversi ke Aset Khusus", "Convert to Special Assets")
+    val spToSpecialSub get() = t("Ubah PNG, JPG, OGG atau WAV kembali menjadi aset khusus", "Turn PNG, JPG, OGG or WAV back into special assets")
+    val spRevNone get() = t("Konversi ke aset khusus belum tersedia untuk engine ini. Saat ini tersedia untuk Siglus (.g00, .nwa), Majiro (.rct), serta BGI dan Kirikiri (.ovk).", "Converting to special assets is not available for this engine yet. It is available for Siglus (.g00, .nwa), Majiro (.rct), and BGI and Kirikiri (.ovk).")
+    val spRevFormat get() = t("Format hasil", "Output format")
+    val spRevG00 get() = t("G00 (dari gambar)", "G00 (from an image)")
+    val spRevNwa get() = t("NWA (dari audio)", "NWA (from audio)")
+    val spRevRct get() = t("RCT (dari gambar)", "RCT (from an image)")
+    val spRevOvk get() = t("OVK (dari file OGG)", "OVK (from OGG files)")
+    fun spRevTarget(ext: String): String = when (ext) {
+        "g00" -> spRevG00
+        "nwa" -> spRevNwa
+        "rct" -> spRevRct
+        else -> spRevOvk
+    }
+    fun spRevHint(ext: String): String = when (ext) {
+        "g00" -> t(
+            "Gambar PNG, JPG, WebP atau BMP menjadi .g00. Gambar tanpa transparansi menjadi G00 tipe 0 (24-bit); gambar dengan transparansi menjadi tipe 2 (32-bit, satu potongan). Data tidak dikompres sehingga file lebih besar dari aslinya. Hasil sudah diuji bolak-balik dengan pembaca G00 di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "A PNG, JPG, WebP or BMP image becomes a .g00. An image without transparency becomes G00 type 0 (24-bit); an image with transparency becomes type 2 (32-bit, one cut). The data is not compressed, so the file is larger than an original one. The result was tested both ways with this app's G00 reader, but not with a real game, so try it on a copy first.",
+        )
+        "nwa" -> t(
+            "Audio (WAV, OGG, MP3, M4A, FLAC, ...) menjadi .nwa berisi PCM 16-bit tanpa kompresi (mode -1), mono atau stereo, sehingga file lebih besar dari NWA asli. Hasil sudah diuji bolak-balik dengan pembaca NWA di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "Audio (WAV, OGG, MP3, M4A, FLAC, ...) becomes a .nwa holding uncompressed 16-bit PCM (mode -1), mono or stereo, so the file is larger than an original NWA. The result was tested both ways with this app's NWA reader, but not with a real game, so try it on a copy first.",
+        )
+        "rct" -> t(
+            "Gambar PNG, JPG, WebP atau BMP menjadi .rct (versi 0, tanpa enkripsi, 24-bit, tidak dikompres). Transparansi dibuang karena Majiro menyimpannya di file .rc8 terpisah. Hasil sudah diuji bolak-balik dengan pembaca RCT di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "A PNG, JPG, WebP or BMP image becomes an .rct (version 0, not encrypted, 24-bit, not compressed). Transparency is dropped because Majiro keeps it in a separate .rc8 file. The result was tested both ways with this app's RCT reader, but not with a real game, so try it on a copy first.",
+        )
+        "ovk" -> t(
+            "File .ogg menjadi .ovk berisi satu entri (nomor diambil dari angka pada nama file, atau 0). File .zip berisi .ogg (misalnya hasil konversi OVK ke aset dasar) menjadi satu .ovk dengan semua entri berurut nama. Ogg dimasukkan apa adanya tanpa diubah. Hasil sudah diuji bolak-balik dengan pembaca OVK di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An .ogg file becomes an .ovk with one entry (the number is taken from the digits in the file name, or 0). A .zip of .ogg files (for example the result of converting an OVK to basic assets) becomes one .ovk with all entries in name order. The Ogg data is stored as it is, unchanged. The result was tested both ways with this app's OVK reader, but not with a real game, so try it on a copy first.",
+        )
+        else -> ""
+    }
+
     fun spEngineSub(id: String): String = when (id) {
         "circus" -> t("Gambar .crx, .pgd, .pna · audio .pcm", "Images .crx, .pgd, .pna · audio .pcm")
         "artemis" -> t("Gambar .pgd", "Images .pgd")

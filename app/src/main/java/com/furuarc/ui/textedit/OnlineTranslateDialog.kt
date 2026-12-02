@@ -184,8 +184,15 @@ fun OnlineTranslatePage(
         note = ctxNote.trim(), style = style, useContext = useCtx, concurrency = conc,
         wrapWidth = if (wrapOn) (wrapW.toIntOrNull() ?: 0) else 0,
     )
-    val est = remember(targets, effective, glossary) {
-        OnlineTranslator(config(), glossary).estimate(targets.map { origs[it] })
+    // The estimate masks every line (regex), which is slow for tens of thousands of lines: compute it off the main thread
+    // so the page opens at once. null = still calculating.
+    var est by remember { mutableStateOf<com.furuarc.core.translate.OtEstimate?>(null) }
+    LaunchedEffect(targets, effective, glossary) {
+        est = null
+        val cfg = config()
+        val gl = glossary
+        val texts = targets.map { origs[it] }
+        est = withContext(Dispatchers.Default) { OnlineTranslator(cfg, gl).estimate(texts) }
     }
 
     fun saveAll() {
@@ -475,7 +482,8 @@ LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp), 
                     SecondaryButton(o.cancel) { job?.cancel() }
                 } else {
                     if (st != null) Text(st, color = p.accent, fontSize = 13.sp)
-                    Text(o.estimate(est.lines, est.chars, est.requests), color = p.muted, fontSize = 12.sp)
+                    val e = est
+                    Text(if (e == null) "…" else o.estimate(e.lines, e.chars, e.requests), color = p.muted, fontSize = 12.sp)
                     if (failedIdx.isNotEmpty()) SecondaryButton(o.retry(failedIdx.size)) { start(failedIdx) }
                     PrimaryButton(o.run, targets.isNotEmpty() && !testing && !suggesting) { start() }
                 }

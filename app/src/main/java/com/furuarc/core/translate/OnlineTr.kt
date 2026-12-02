@@ -86,6 +86,20 @@ object OtProtect {
 
     fun token(i: Int) = "QX${i}XQ"
 
+    /** Compiled glossary: regex + lower-cased lookup. Built once per glossary (mask() runs for every line, 28,000+ times on big files). */
+    private class Compiled(val terms: List<Pair<String, String>>, val rx: Regex?, val map: HashMap<String, String>)
+    @Volatile private var compiledCache: Compiled? = null
+
+    private fun compiled(terms: List<Pair<String, String>>): Compiled {
+        val c = compiledCache
+        if (c != null && (c.terms === terms || c.terms == terms)) return c
+        val map = HashMap<String, String>()
+        for ((a, b) in terms) map.putIfAbsent(a.trim().lowercase(), b)
+        val n = Compiled(terms.toList(), termRegex(terms), map)
+        compiledCache = n
+        return n
+    }
+
     private fun termRegex(terms: List<Pair<String, String>>): Regex? {
         val ts = terms.filter { it.first.isNotBlank() }.sortedByDescending { it.first.length }
         if (ts.isEmpty()) return null
@@ -105,10 +119,10 @@ object OtProtect {
         val text = if (esc) text0.replace("\\\"", "\"") else text0
         val toks = ArrayList<String>()
         var t = CODE.replace(text) { m -> toks.add(m.value); token(toks.size - 1) }
-        val tr = termRegex(terms)
+        val cp = compiled(terms)
+        val tr = cp.rx
         if (tr != null) {
-            val map = HashMap<String, String>()
-            for ((a, b) in terms) map.putIfAbsent(a.trim().lowercase(), b)
+            val map = cp.map
             t = tr.replace(t) { m ->
                 val d = map[m.value.lowercase()] ?: m.value
                 toks.add(d); token(toks.size - 1)

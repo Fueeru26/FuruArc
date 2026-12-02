@@ -65,7 +65,7 @@ data class MediaResult(
 /** Summary per source extension. */
 class ExtStat(val ext: String, val count: Int, val inBytes: Long, val outBytes: Long)
 
-/** kind: 0 audio, 1 image, 2 video, 3 text, 4 game-specific asset, 5 mixed (audio + image + video). */
+/** kind: 0 audio, 1 image, 2 video, 3 text, 4 game-specific asset, 5 mixed (audio + image + video), 6 convert to special asset. */
 data class MediaState(
     val kind: Int = -1,
     val running: Boolean = false,
@@ -205,7 +205,7 @@ object MediaJobs {
                 val tw = TreeWriter(app, outTree)
                 val cores = Runtime.getRuntime().availableProcessors()
                 // video uses hardware codecs (one at a time); images are limited because they use a lot of memory
-                val workers = when (kind) { 0 -> minOf(2, cores); 1 -> minOf(3, cores); 2 -> 1; 4 -> minOf(2, cores); 5 -> minOf(3, cores); else -> minOf(4, cores) }.coerceAtLeast(1)
+                val workers = when (kind) { 0 -> minOf(2, cores); 1 -> minOf(3, cores); 2 -> 1; 4 -> minOf(2, cores); 5 -> minOf(3, cores); 6 -> minOf(2, cores); else -> minOf(4, cores) }.coerceAtLeast(1)
                 val next = AtomicInteger(0)
                 val threads = (0 until minOf(workers, items.size)).map {
                     Thread {

@@ -28,6 +28,14 @@ import com.furuarc.ui.theme.LocalLang
 /** Engine currently open in the Special Asset Converter (null = engine list menu); also used by the system back button. */
 object SpecialNav {
     var engine by mutableStateOf<SpEngine?>(null)
+    /** Inside an engine: 0 = the two-item menu, 1 = Convert to Basic Assets, 2 = Convert to Special Assets. */
+    var mode by mutableStateOf(0)
+    /** System back button: one step back inside this screen; false = already at the engine list (leave the screen). */
+    fun back(): Boolean {
+        if (mode != 0) { mode = 0; return true }
+        if (engine != null) { engine = null; return true }
+        return false
+    }
     /** Scroll of the engine list; kept here so it survives opening an engine and coming back. Reset when the whole screen is left. */
     var listScroll = androidx.compose.foundation.ScrollState(0)
 }
@@ -40,12 +48,23 @@ fun SpecialConvertScreen(onBack: () -> Unit) {
     if (eng == null) {
         MenuListScreen(
             m.specialTitle,
-            SpecialConv.ENGINES.map { e -> MenuSpec(AppIcons.Gamepad, e.name, m.spEngineSub(e.id)) { MediaJobs.clear(); SpecialNav.engine = e } },
+            SpecialConv.ENGINES.map { e -> MenuSpec(AppIcons.Gamepad, e.name, m.spEngineSub(e.id)) { MediaJobs.clear(); SpecialNav.mode = 0; SpecialNav.engine = e } },
             onBack,
             SpecialNav.listScroll,
         )
+    } else if (SpecialNav.mode == 0) {
+        MenuListScreen(
+            eng.name,
+            listOf(
+                MenuSpec(AppIcons.Image, m.spToBasic, m.spToBasicSub) { MediaJobs.clear(); SpecialNav.mode = 1 },
+                MenuSpec(AppIcons.SwapHoriz, m.spToSpecial, m.spToSpecialSub) { MediaJobs.clear(); SpecialNav.mode = 2 },
+            ),
+            { MediaJobs.clear(); SpecialNav.engine = null },
+        )
+    } else if (SpecialNav.mode == 1) {
+        androidx.compose.runtime.key(eng.id) { SpecialEngineScreen(eng) { MediaJobs.clear(); SpecialNav.mode = 0 } }
     } else {
-        androidx.compose.runtime.key(eng.id) { SpecialEngineScreen(eng) { MediaJobs.clear(); SpecialNav.engine = null } }
+        androidx.compose.runtime.key(eng.id) { SpecialToScreen(eng) { MediaJobs.clear(); SpecialNav.mode = 0 } }
     }
 }
 

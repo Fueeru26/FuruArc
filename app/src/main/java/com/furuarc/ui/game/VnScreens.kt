@@ -86,8 +86,8 @@ fun VnToolsScreen(
             MenuSpec(AppIcons.Gamepad, ts.engineListTitle, ts.engineListSub, onEngines),
             MenuSpec(AppIcons.Unarchive, ts.autoUnpackTitle, ts.autoUnpackSub, onUnpack),
             MenuSpec(AppIcons.Archive, ts.autoPackTitle, ts.autoPackSub, onPack),
-            MenuSpec(AppIcons.AutoFix, kp.menuTitle, kp.menuSub, onKrkrPatch),
             MenuSpec(AppIcons.Edit, ts.autoScriptsTitle, ts.autoScriptsSub, onScripts),
+            MenuSpec(AppIcons.AutoFix, kp.menuTitle, kp.menuSub, onKrkrPatch),
         ),
         onBack,
     )
