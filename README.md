@@ -306,7 +306,7 @@ FuruArc/
 │           │   ├── formats/              One file per engine archive format
 │           │   ├── storage/              Storage Access Framework helpers
 │           │   ├── settings/             App settings
-│           │   ├── i18n/                 UI strings (ID/EN) and JA/ZH/KO translation data
+│           │   ├── i18n/                 UI strings (ID/EN); JA/ZH/KO tables in i18n/data/
 │           │   └── ui/                   Compose screens by feature (components, theme, nav, home, media, imageeditor,
 │           │                             rpgm, textedit, game, tools, archive, settings, common)
 │           ├── net/sourceforge/lame/     java-lame (LGPL), MP3 encoder

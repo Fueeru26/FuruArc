@@ -305,7 +305,7 @@ FuruArc/
 │           │   ├── formats/              Satu file per format arsip engine
 │           │   ├── storage/              Helper Storage Access Framework
 │           │   ├── settings/             Pengaturan aplikasi
-│           │   ├── i18n/                 Teks UI (ID/EN) dan data terjemahan JA/ZH/KO
+│           │   ├── i18n/                 Teks UI (ID/EN); tabel JA/ZH/KO di i18n/data/
 │           │   └── ui/                   Layar Compose per fitur (components, theme, nav, home, media, imageeditor,
 │           │                             rpgm, textedit, game, tools, archive, settings, common)
 │           ├── net/sourceforge/lame/     java-lame (LGPL), encoder MP3

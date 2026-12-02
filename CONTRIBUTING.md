@@ -36,7 +36,7 @@ Toolchain: Kotlin 1.6.10, Jetpack Compose 1.1.1 with Material 2, minSdk 24. Thes
 User-facing text lives in `i18n/`:
 
 - The app UI is written in Indonesian and English (`NavStrings.kt`, `AboutStrings.kt`, and the other `*Strings.kt` files).
-- Japanese, Chinese and Korean translations are in `TrData.kt`, one row per string: `English | ja | zh | ko` (a literal `\n` is a newline). The English text must match the source string exactly.
+- Japanese, Chinese and Korean translations are in `i18n/data/TrDataPart1.kt` to `TrDataPart4.kt` (collected by `i18n/TrData.kt`), one row per string: `English | ja | zh | ko` (a literal `\n` is a newline). The English text must match the source string exactly. Add new rows to the end of the last constant in `TrDataPart4.kt`; each constant must stay under 64 KB.
 - The `docs/languages/` folder holds the full app text in all five languages as JSON files (Indonesian, English, Japanese, Chinese, Korean), handy for reviewing or proposing translation fixes.
 - When you add or change an English string, add or update its translation row.
 
