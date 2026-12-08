@@ -287,6 +287,47 @@ Scripts.execStorage("AfterInit_k2orig.tjs");
         return t.bom + s2.toByteArray(t.charset)
     }
 
+    /**
+     * KiriKiri Z games that also support KiriKiri 2 (they have `@if (kirikiriz)` branches and a k2compat/ folder) must take the
+     * KiriKiri Z branch. Without the macro Kirikiroid2 runs the KiriKiri 2 branch, which needs windowEx.dll
+     * (Window.registerExEvent), so the first error ends the game silently through the game's own System.exceptionHandler.
+     * The macro is set in its own script block (Scripts.exec) so it applies to every script compiled afterwards.
+     */
+    private const val KZ_LINES =
+        "// FuruArc: Kirikiroid2 fix. Take the KiriKiri Z branch of the scripts; registerExEvent comes from windowEx.dll (Windows only).\r\n" +
+            "try { if (typeof global.Window.registerExEvent != \"Object\") global.Window.registerExEvent = function () {}; } catch (e) { try { global.Window.registerExEvent = function () {}; } catch (e2) {} }\r\n" +
+            "Scripts.exec(\"@set (kirikiriz=1)\");\r\n"
+
+    fun usesKirikiriZMacro(b: ByteArray): Boolean = decode(b)?.s?.contains("kirikiriz") == true
+
+    /**
+     * startup.tjs with the lines above in front of everything. The original bytes are kept untouched (the file is often Shift-JIS
+     * without a BOM, so it is not decoded and re-encoded). null = already there.
+     */
+    fun patchKirikiriZStartup(b: ByteArray): ByteArray? {
+        fun starts(vararg v: Int) = b.size >= v.size && v.indices.all { (b[it].toInt() and 0xff) == v[it] }
+        val ascii = KZ_LINES.toByteArray(Charsets.US_ASCII)
+        val marker = "FuruArc: Kirikiroid2 fix. Take the KiriKiri Z branch"
+        return when {
+            starts(0xFF, 0xFE) -> {
+                if (String(b, 2, b.size - 2, Charsets.UTF_16LE).contains(marker)) null
+                else b.copyOfRange(0, 2) + KZ_LINES.toByteArray(Charsets.UTF_16LE) + b.copyOfRange(2, b.size)
+            }
+            starts(0xFE, 0xFF) -> {
+                if (String(b, 2, b.size - 2, Charsets.UTF_16BE).contains(marker)) null
+                else b.copyOfRange(0, 2) + KZ_LINES.toByteArray(Charsets.UTF_16BE) + b.copyOfRange(2, b.size)
+            }
+            starts(0xEF, 0xBB, 0xBF) -> {
+                if (String(b, Charsets.ISO_8859_1).contains(marker)) null
+                else b.copyOfRange(0, 3) + ascii + b.copyOfRange(3, b.size)
+            }
+            b.size >= 4 && b[1].toInt() == 0 && b[3].toInt() == 0 -> {
+                if (String(b, Charsets.UTF_16LE).contains(marker)) null else KZ_LINES.toByteArray(Charsets.UTF_16LE) + b
+            }
+            else -> if (String(b, Charsets.ISO_8859_1).contains(marker)) null else ascii + b
+        }
+    }
+
     private val DLL = Regex("""([A-Za-z0-9_\-]+)\.(dll|tpm)""", RegexOption.IGNORE_CASE)
 
     /** Plugin files a script still asks for (commented lines are ignored). */
@@ -343,6 +384,8 @@ Scripts.execStorage("AfterInit_k2orig.tjs");
             if (decoys > 0) patched.add("protected-archive decoy x$decoys")
             val orig = HashMap<String, Long>()
             var bad = 0
+            var kzMacro = false
+            var startupIdx = -1
             val files = ArrayList<File>()
             for ((i, e) in entries.withIndex()) {
                 if (cancelled()) throw java.util.concurrent.CancellationException()
@@ -363,12 +406,22 @@ Scripts.execStorage("AfterInit_k2orig.tjs");
                     if (ext == "ks" || ext == "tjs") {
                         patchCfCheck(bytes)?.let { bytes = it; f.writeBytes(it); patched.add(e.name); changed = true }
                         scanPlugins(bytes, plugins)
+                        if (z && !kzMacro && usesKirikiriZMacro(bytes)) kzMacro = true
                     }
+                    if (z && low == "startup.tjs") startupIdx = i
                 }
                 if (!changed && stored != null) orig[e.name] = stored
                 files.add(f)
             }
             val names = entries.map { it.name }.toMutableList()
+            if (z && kzMacro && startupIdx >= 0 && entries.any { it.name.lowercase().startsWith("k2compat/") }) {
+                val sf = files[startupIdx]
+                patchKirikiriZStartup(sf.readBytes())?.let {
+                    sf.writeBytes(it)
+                    orig.remove(entries[startupIdx].name)
+                    patched.add("${entries[startupIdx].name} (KiriKiri Z branch + registerExEvent)")
+                }
+            }
             if (z) {
                 // KiriKiri Z games: wrap the failing menu helper so that a Kirikiroid2 menu error does not stop the game
                 val ai = names.indexOfFirst { it.lowercase() == "sysscn/afterinit.tjs" }

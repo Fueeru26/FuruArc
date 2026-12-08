@@ -139,7 +139,7 @@ Convert and compress game audio, images and video, one file or a whole folder.
 - **Image**: PNG, JPG and WEBP, with quality, size and rotation; optional dithering when PNG colors are reduced.
 - **Video**: MP4 (H.264 / H.265) and WebM, with resolution, bitrate and frame rate.
 - **Mixed**: convert audio, images and video together from one folder.
-- **Special Asset Converter**: turn special engine media formats into PNG, JPG, WAV or OGG (**Convert to Basic Assets**), or turn PNG, JPG, WAV or OGG back into special formats (**Convert to Special Assets**: Siglus .g00/.nwa, Majiro .rct, BGI and Kirikiri .ovk).
+- **Special Asset Converter**: turn special engine media formats into PNG, JPG, WAV or OGG (**Convert to Basic Assets**), or turn PNG, JPG, WAV or OGG back into special formats (**Convert to Special Assets**: Siglus .g00/.nwa, Majiro .rct/.rc8, Kirikiri .tlg/.ovk, Adv32 Circus .crx/.pgd, Artemis .pgd, Yu-Ris .ycg/.pgd, BGI .ovk).
 - **Text Encoding Converter**: Shift-JIS, GBK, Big5 and EUC-KR to UTF-8, and back.
 - **Compress by quality or by target size**, with pick-many-files or whole-folder input (structure is kept).
 - **Presets and safety**: engine presets, sample preview, backup before overwriting and undo per file.

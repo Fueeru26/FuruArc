@@ -138,7 +138,7 @@ Konversi dan kompres audio, gambar dan video game, satu file atau satu folder pe
 - **Gambar**: PNG, JPG dan WEBP, dengan kualitas, ukuran dan rotasi; dithering opsional saat warna PNG dikurangi.
 - **Video**: MP4 (H.264 / H.265) dan WebM, dengan resolusi, bitrate dan frame rate.
 - **Campuran**: konversi audio, gambar dan video sekaligus dari satu folder.
-- **Konverter Aset Khusus**: ubah format media khusus engine menjadi PNG, JPG, WAV atau OGG (**Konversi ke Aset Dasar**), atau ubah PNG, JPG, WAV, OGG kembali menjadi format khusus (**Konversi ke Aset Khusus**: Siglus .g00/.nwa, Majiro .rct, BGI dan Kirikiri .ovk).
+- **Konverter Aset Khusus**: ubah format media khusus engine menjadi PNG, JPG, WAV atau OGG (**Konversi ke Aset Dasar**), atau ubah PNG, JPG, WAV, OGG kembali menjadi format khusus (**Konversi ke Aset Khusus**: Siglus .g00/.nwa, Majiro .rct/.rc8, Kirikiri .tlg/.ovk, Adv32 Circus .crx/.pgd, Artemis .pgd, Yu-Ris .ycg/.pgd, BGI .ovk).
 - **Konverter Encoding Teks**: Shift-JIS, GBK, Big5 dan EUC-KR ke UTF-8, dan sebaliknya.
 - **Kompres berdasarkan kualitas atau ukuran target**, dengan input beberapa file atau satu folder (struktur dipertahankan).
 - **Preset dan keamanan**: preset engine, pratinjau sampel, cadangan sebelum menimpa dan urungkan per file.

@@ -323,6 +323,7 @@ fun App(vm: MainViewModel) {
         if (id.startsWith("engine:")) { engineId = id.substring(7); screen = Screen.ENGINE; return }
         if (id.startsWith("special:")) {
             MediaJobs.clear()
+            com.furuarc.ui.media.SpecialNav.mode = 0
             com.furuarc.ui.media.SpecialNav.engine = com.furuarc.core.media.SpecialConv.ENGINES.firstOrNull { it.id == id.substring(8) }
             screen = Screen.MEDIA_SPECIAL
             return

@@ -14,6 +14,9 @@ import java.util.zip.ZipInputStream
  * system decoders and writes the engine format with [SpecialEnc]. Names: `<name>.<ext of the target>`.
  */
 object SpecialRev {
+    /** User choices: [compress] = smaller image output where the format allows it; [rate] Hz (0 = as the source) and [channels] (0 = as the source, 1 = mono) for audio. */
+    class Opts(val compress: Boolean = false, val rate: Int = 0, val channels: Int = 0)
+
     /** Extensions accepted as input for [input] (a [SpecialEnc] input kind). */
     fun inputExts(input: Int): Set<String> = when (input) {
         SpecialEnc.IMAGE -> setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
@@ -21,7 +24,7 @@ object SpecialRev {
         else -> setOf("ogg", "zip")
     }
 
-    fun outName(name: String, t: SpecialEnc.Target) = name.substringBeforeLast('.', name) + "." + t.ext
+    fun outName(name: String, t: SpecialEnc.Target) = name.substringBeforeLast('.', name) + t.suffix + "." + t.ext
 
     private fun readAll(ctl: MediaCtl, uri: Uri, limit: Long): ByteArray {
         val ins = ctl.ctx.contentResolver.openInputStream(uri) ?: throw IOException("Tidak bisa membaca file")
@@ -72,23 +75,29 @@ object SpecialRev {
         return if (d.isEmpty()) fallback else d.toInt()
     }
 
-    fun convert(ctl: MediaCtl, item: MediaItem, t: SpecialEnc.Target, sink: () -> OutputStream?): Int {
+    fun convert(ctl: MediaCtl, item: MediaItem, t: SpecialEnc.Target, o: Opts, sink: () -> OutputStream?): Int {
         val data: ByteArray = when (t.input) {
             SpecialEnc.IMAGE -> {
                 val b = readAll(ctl, item.uri, 256L * 1024 * 1024)
                 ctl.check(); ctl.progress(0.3f)
                 val img = SpecialConv.androidImage(b) ?: throw IOException("Gambar tidak bisa dibaca")
                 ctl.check(); ctl.progress(0.6f)
-                when (t.ext) {
-                    "g00" -> SpecialEnc.g00(img)
+                when (t.id) {
+                    "g00" -> SpecialEnc.g00(img, o.compress)
                     "rct" -> SpecialEnc.rct(img)
+                    "rc8" -> SpecialEncImg.rc8Gray(img)
+                    "rc8a" -> SpecialEncImg.rc8Mask(img)
+                    "tlg" -> SpecialEncImg.tlg5(img)
+                    "ycg" -> SpecialEncImg.ycg(img, o.compress)
+                    "pgd" -> SpecialEncImg.pgd(img, o.compress)
+                    "crx" -> SpecialEncImg.crx(img, o.compress)
                     else -> throw IOException("Format belum didukung: ${t.ext}")
                 }
             }
             SpecialEnc.AUDIO -> {
                 val tmp = File.createTempFile("rev", ".wav", ctl.tmpDir)
                 try {
-                    AudioConv.convertToFile(ctl.sub(0f, 0.8f), item.uri, AudioOpts(2, 0, 0, 0, 100, keepLoop = false), tmp)
+                    AudioConv.convertToFile(ctl.sub(0f, 0.8f), item.uri, AudioOpts(2, 0, o.rate, o.channels, 100, keepLoop = false), tmp)
                     ctl.check()
                     val pcm = parseWav(tmp.readBytes())
                     when (t.ext) {

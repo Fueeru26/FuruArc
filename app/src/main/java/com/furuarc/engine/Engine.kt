@@ -920,7 +920,7 @@ object Engine {
         val pc = lastPack ?: return
         val st = _state.value
         if (st.running || st.verifying) return
-        val inputs = pc.inputs
+        val inputs = pc.inputs.filter { !pc.fmt.isSidecar(it.path) }
         _state.update { it.copy(verifying = true, verifyPack = true, verifyDone = 0, verifyTotal = inputs.size, verifyResult = null) }
         val x = str.x
         verifyJob = scope.launch {
@@ -933,7 +933,7 @@ object Engine {
                     val pfd = app.contentResolver.openFileDescriptor(pc.uri, "r") ?: error(str.errCannotOpen)
                     ChannelSource(pfd).use { src ->
                         val opts = Options(xorKey = pc.opts.xorKey, extra = pc.opts.extra)
-                        val list = pc.fmt.list(src, opts)
+                        val list = pc.fmt.list(src, opts).filter { !pc.fmt.isSidecar(it.name) }
                         fun norm(n: String) = n.replace('\\', '/').trimStart('/')
                         val byName = HashMap<String, Entry>()
                         val byLower = HashMap<String, Entry>()

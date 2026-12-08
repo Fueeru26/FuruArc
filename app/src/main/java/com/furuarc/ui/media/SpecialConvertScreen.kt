@@ -32,8 +32,9 @@ object SpecialNav {
     var mode by mutableStateOf(0)
     /** System back button: one step back inside this screen; false = already at the engine list (leave the screen). */
     fun back(): Boolean {
-        if (mode != 0) { mode = 0; return true }
-        if (engine != null) { engine = null; return true }
+        val e = engine
+        if (e != null && mode != 0 && com.furuarc.core.media.SpecialEnc.canWrite(e.id)) { mode = 0; return true }
+        if (e != null) { mode = 0; engine = null; return true }
         return false
     }
     /** Scroll of the engine list; kept here so it survives opening an engine and coming back. Reset when the whole screen is left. */
@@ -44,6 +45,7 @@ object SpecialNav {
 fun SpecialConvertScreen(onBack: () -> Unit) {
     val m = mediaStr(LocalLang.current)
     val eng = SpecialNav.engine
+    val writable = eng != null && com.furuarc.core.media.SpecialEnc.canWrite(eng.id)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { SpecialNav.listScroll = androidx.compose.foundation.ScrollState(0) } }
     if (eng == null) {
         MenuListScreen(
@@ -52,7 +54,7 @@ fun SpecialConvertScreen(onBack: () -> Unit) {
             onBack,
             SpecialNav.listScroll,
         )
-    } else if (SpecialNav.mode == 0) {
+    } else if (writable && SpecialNav.mode == 0) {
         MenuListScreen(
             eng.name,
             listOf(
@@ -61,8 +63,8 @@ fun SpecialConvertScreen(onBack: () -> Unit) {
             ),
             { MediaJobs.clear(); SpecialNav.engine = null },
         )
-    } else if (SpecialNav.mode == 1) {
-        androidx.compose.runtime.key(eng.id) { SpecialEngineScreen(eng) { MediaJobs.clear(); SpecialNav.mode = 0 } }
+    } else if (!writable || SpecialNav.mode == 1) {
+        androidx.compose.runtime.key(eng.id) { SpecialEngineScreen(eng) { MediaJobs.clear(); if (writable) SpecialNav.mode = 0 else { SpecialNav.mode = 0; SpecialNav.engine = null } } }
     } else {
         androidx.compose.runtime.key(eng.id) { SpecialToScreen(eng) { MediaJobs.clear(); SpecialNav.mode = 0 } }
     }

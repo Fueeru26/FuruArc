@@ -91,6 +91,7 @@ object SiglusScene {
      */
     fun translatable(s: String): Boolean {
         if (s.isBlank()) return false
+        if (SiglusIds.isIdentifier(s)) return false
         if (s.any { it.code >= 0x80 }) return true
         if (s.any { it == ' ' || it == '\n' || it == '\r' || it == '\t' }) return true
         if (ID_LIKE.matches(s)) return s.length <= 24 && s[0].isUpperCase() && s.all { it.isLetter() }
@@ -122,6 +123,7 @@ object SiglusScene {
         val byHash = HashMap<String, String>()
         for ((k, v) in tr) { val c = k.indexOf(':'); if (k.startsWith("S") && c > 0) byHash.putIfAbsent(k.substring(c + 1), v) }
         for ((i, s) in p.strs.withIndex()) {
+            if (SiglusIds.isIdentifier(s)) continue // never touch identifiers, even if an old translation file contains them
             val h = ScriptText.hash(s)
             val t = tr["S$i:$h"] ?: byHash[h] ?: continue
             val nt = if (s.contains("\r\n")) t.replace("\r\n", "\n").replace("\n", "\r\n") else t.replace("\r\n", "\n")

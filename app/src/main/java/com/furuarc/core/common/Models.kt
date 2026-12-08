@@ -94,6 +94,9 @@ interface ArchiveFormat {
     /** Form options for Pack Archive / Unpack Archive (empty = no options). */
     /** Output file extension if it depends on the selected options (null = the engine's extension). */
     fun packExtension(vals: Map<String, String>): String? = null
+
+    /** true = [name] is a helper file made by FuruArc when unpacking (not stored in the new archive); the integrity check skips it. */
+    fun isSidecar(name: String): Boolean = false
     val packOptions: List<OptionSpec> get() = emptyList()
     val unpackOptions: List<OptionSpec> get() = emptyList()
 

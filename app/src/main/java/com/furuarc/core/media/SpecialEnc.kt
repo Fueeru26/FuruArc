@@ -8,8 +8,9 @@ import java.io.IOException
  * Every writer produces a file that the matching decoder in this app reads back (round-trip tested); the data is stored
  * without compression where the format allows it, so output files are larger than the originals but valid.
  *
- * Supported: Siglus .g00 (type 0, or type 2 when the image has transparency) and .nwa (raw PCM), OVK (from Ogg files, Siglus/BGI/Kirikiri),
- * Majiro .rct (no alpha: Majiro keeps alpha in a separate .rc8 file).
+ * Supported: Siglus .g00 (type 0, or type 2 when the image has transparency; optionally LZ-compressed) and .nwa (raw PCM),
+ * OVK (from Ogg files, Siglus/BGI/Kirikiri), Majiro .rct (no alpha: Majiro keeps alpha in a separate .rc8 file).
+ * [SpecialEncImg] adds TLG, YCG, PGD, CRX and RC8.
  */
 object SpecialEnc {
     /** What a target needs as input: [IMAGE] = png/jpg/webp/bmp, [AUDIO] = wav/ogg/mp3/..., [OGG] = .ogg files (or a .zip of them). */
@@ -18,14 +19,20 @@ object SpecialEnc {
     const val OGG = 2
 
     /** One special format that can be written: [ext] output extension, [input] = IMAGE/AUDIO/OGG. */
-    class Target(val ext: String, val input: Int)
+    class Target(val ext: String, val input: Int, val id: String = ext, val suffix: String = "") {
+        /** true = the writer has a compression choice (see [SpecialRev.Opts]). */
+        val canCompress: Boolean get() = ext in setOf("g00", "pgd", "ycg", "crx")
+    }
 
     /** Targets per engine id (same ids as [SpecialConv.ENGINES]); engines without an entry cannot be written yet. */
     val TARGETS: Map<String, List<Target>> = mapOf(
         "siglus" to listOf(Target("g00", IMAGE), Target("nwa", AUDIO)),
-        "majiro" to listOf(Target("rct", IMAGE)),
+        "majiro" to listOf(Target("rct", IMAGE), Target("rc8", IMAGE, "rc8"), Target("rc8", IMAGE, "rc8a", "_")),
         "bgi" to listOf(Target("ovk", OGG)),
-        "kirikiri" to listOf(Target("ovk", OGG)),
+        "kirikiri" to listOf(Target("tlg", IMAGE), Target("ovk", OGG)),
+        "circus" to listOf(Target("crx", IMAGE), Target("pgd", IMAGE)),
+        "artemis" to listOf(Target("pgd", IMAGE)),
+        "yuris" to listOf(Target("ycg", IMAGE), Target("pgd", IMAGE)),
     )
 
     fun canWrite(engineId: String) = TARGETS[engineId]?.isNotEmpty() == true
@@ -40,23 +47,35 @@ object SpecialEnc {
 
     // ------------------------------------------------------------------ G00
 
-    /** G00 LZ container with literals only: [packed size][original size] then groups of 8 literal units with flag 0xFF. */
-    private fun g00Lz(o: ByteArrayOutputStream, units: Int, unitSize: Int, orgSize: Int, unit: (ByteArrayOutputStream, Int) -> Unit) {
-        val body = ByteArrayOutputStream(units * unitSize + units / 8 + 2)
-        var i = 0
-        while (i < units) {
-            val k = minOf(8, units - i)
-            body.write((1 shl k) - 1)
-            for (j in 0 until k) unit(body, i + j)
-            i += k
+    /**
+     * G00 LZ container: [packed size][original size] then groups of 8 operations. Without [sym] only literal units are written
+     * (flag 0xFF); with [sym] (one symbol per unit) matches are searched too. [minCount] and [minLen] as in [SpecialLz.g00].
+     */
+    private fun g00Lz(
+        o: ByteArrayOutputStream, units: Int, unitSize: Int, orgSize: Int,
+        sym: IntArray?, minCount: Int, minLen: Int, unit: (ByteArrayOutputStream, Int) -> Unit,
+    ) {
+        val body: ByteArray
+        if (sym != null) {
+            body = SpecialLz.g00(sym, units, minCount, minLen, unit)
+        } else {
+            val b = ByteArrayOutputStream(units * unitSize + units / 8 + 2)
+            var i = 0
+            while (i < units) {
+                val k = minOf(8, units - i)
+                b.write((1 shl k) - 1)
+                for (j in 0 until k) unit(b, i + j)
+                i += k
+            }
+            body = b.toByteArray()
         }
-        w32(o, body.size() + 8)
+        w32(o, body.size + 8)
         w32(o, orgSize)
-        body.writeTo(o)
+        o.write(body)
     }
 
     /** G00 type 0 (24-bit BGR, no alpha) or, when any pixel is not opaque, type 2 (BGRA, one cut with one chip). */
-    fun g00(img: RgbaImage): ByteArray {
+    fun g00(img: RgbaImage, compress: Boolean = false): ByteArray {
         val w = img.width
         val h = img.height
         checkDim(w, h, 0x7FFF)
@@ -67,7 +86,8 @@ object SpecialEnc {
         val o = ByteArrayOutputStream(n * 4)
         if (!alpha) {
             o.write(0); w16(o, w); w16(o, h)
-            g00Lz(o, n, 3, n * 4) { b, i -> b.write(px[i * 4 + 2].toInt()); b.write(px[i * 4 + 1].toInt()); b.write(px[i * 4].toInt()) }
+            val sym = if (compress) IntArray(n) { i -> ((px[i * 4 + 2].toInt() and 0xFF) shl 16) or ((px[i * 4 + 1].toInt() and 0xFF) shl 8) or (px[i * 4].toInt() and 0xFF) } else null
+            g00Lz(o, n, 3, n * 4, sym, 1, 1) { b, i -> b.write(px[i * 4 + 2].toInt()); b.write(px[i * 4 + 1].toInt()); b.write(px[i * 4].toInt()) }
             return o.toByteArray()
         }
         o.write(2); w16(o, w); w16(o, h)
@@ -87,7 +107,8 @@ object SpecialEnc {
         w32(tbl, 1); w32(tbl, 12); w32(tbl, block.size())
         tbl.write(block.toByteArray())
         val data = tbl.toByteArray()
-        g00Lz(o, data.size, 1, data.size) { b, i -> b.write(data[i].toInt()) }
+        val sym = if (compress) IntArray(data.size) { data[it].toInt() and 0xFF } else null
+        g00Lz(o, data.size, 1, data.size, sym, 2, 3) { b, i -> b.write(data[i].toInt()) }
         return o.toByteArray()
     }
 

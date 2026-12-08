@@ -56,6 +56,11 @@ object SiglusPckFormat : ArchiveFormat {
     override val packOptions = listOf(SIGLUS_KEY_SPEC)
     override val unpackOptions = listOf(SIGLUS_KEY_SPEC)
 
+    override fun isSidecar(name: String): Boolean {
+        val base = name.replace('\\', '/').substringAfterLast('/')
+        return base == META || base == META_OLD
+    }
+
     override fun matches(head: ByteArray) = head.size >= 4 && head.le().getInt(0) == HDR
 
     private class Hdr(val h: IntArray) {

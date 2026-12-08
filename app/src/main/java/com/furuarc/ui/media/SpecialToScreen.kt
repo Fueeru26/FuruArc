@@ -44,17 +44,22 @@ internal fun SpecialToScreen(eng: SpEngine, onBack: () -> Unit) {
     }
     var sel by remember { mutableStateOf(0) }
     val t = targets[sel.coerceIn(0, targets.size - 1)]
-    val labels = targets.map { m.spRevTarget(it.ext) }
+    val labels = targets.map { m.spRevTarget(it.id) }
+    var comp by remember { mutableStateOf(false) }
+    var rateSel by remember { mutableStateOf(0) }
+    var monoSel by remember { mutableStateOf(0) }
+    val rates = intArrayOf(0, 44100, 22050)
 
     // a new scaffold per output format: the accepted input files differ
-    key(eng.id, t.ext) {
+    key(eng.id, t.id) {
         MediaScaffold(
             kind = KIND_TO_SPECIAL, title = eng.name, onBack = onBack, fixedExts = SpecialRev.inputExts(t.input), defaultTextExts = "",
             optionsValid = true,
             makeTask = {
+                val opts = SpecialRev.Opts(comp, rates[rateSel.coerceIn(0, rates.size - 1)], if (monoSel == 1) 1 else 0)
                 MediaTask(
                     outName = { n -> SpecialRev.outName(n, t) },
-                    run = { ctl, item, sink -> SpecialRev.convert(ctl, item, t, sink) },
+                    run = { ctl, item, sink -> SpecialRev.convert(ctl, item, t, opts, sink) },
                 )
             },
         ) { _ ->
@@ -62,7 +67,17 @@ internal fun SpecialToScreen(eng: SpEngine, onBack: () -> Unit) {
                 litem { SectionLabel(m.spRevFormat) }
                 litem { SegmentedChips(labels, sel, 14.sp) { sel = it } }
             }
-            item { DetailHint(m.spRevHint(t.ext)) }
+            if (t.canCompress) {
+                litem { SectionLabel(m.spRevCompress) }
+                litem { SegmentedChips(listOf(m.spRevCompNone, m.spRevCompSmall), if (comp) 1 else 0, 14.sp) { comp = it == 1 } }
+            }
+            if (t.input == SpecialEnc.AUDIO) {
+                litem { SectionLabel(m.spRevRate) }
+                litem { SegmentedChips(listOf(m.spRevSrc, "44100 Hz", "22050 Hz"), rateSel, 14.sp) { rateSel = it } }
+                litem { SectionLabel(m.spRevChannels) }
+                litem { SegmentedChips(listOf(m.spRevSrc, m.spRevMono), monoSel, 14.sp) { monoSel = it } }
+            }
+            item { DetailHint(m.spRevHint(t.id)) }
         }
     }
 }
