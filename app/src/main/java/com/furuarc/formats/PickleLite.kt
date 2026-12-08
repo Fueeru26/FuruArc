@@ -1,8 +1,7 @@
 package com.furuarc.formats
 
 import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import com.furuarc.core.common.le
 
 /** Old Python 2 string (raw bytes). */
 class PyBytes(val bytes: ByteArray)
@@ -15,7 +14,7 @@ object PickleLite {
     private object Mark
 
     fun parse(data: ByteArray): Any? {
-        val bb = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = data.le()
         val st = ArrayList<Any?>()
         val memo = HashMap<Int, Any?>()
         var memoIdx = 0

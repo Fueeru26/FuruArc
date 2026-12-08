@@ -1,10 +1,10 @@
 package com.furuarc.i18n
 
-import com.furuarc.core.OptKind
-import com.furuarc.core.OptionSpec
-import com.furuarc.core.Choice
-import com.furuarc.core.ScriptKind
-import com.furuarc.core.ScriptTool
+import com.furuarc.core.common.Choice
+import com.furuarc.core.common.OptKind
+import com.furuarc.core.common.OptionSpec
+import com.furuarc.core.script.common.ScriptKind
+import com.furuarc.core.script.common.ScriptTool
 import com.furuarc.settings.Lang
 
 /** Texts for Script Tools per engine. Separated from [Str] so Str's parameter count does not exceed the JVM limit (255). */

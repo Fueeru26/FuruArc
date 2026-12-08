@@ -1,6 +1,18 @@
 package com.furuarc.formats
 
-import com.furuarc.core.*
+import com.furuarc.core.common.ArchiveFormat
+import com.furuarc.core.common.ENCODING_SPEC
+import com.furuarc.core.common.Entry
+import com.furuarc.core.common.IoUtil
+import com.furuarc.core.common.OptKind
+import com.furuarc.core.common.OptionSpec
+import com.furuarc.core.common.Options
+import com.furuarc.core.common.PackInput
+import com.furuarc.core.common.Progress
+import com.furuarc.core.common.RandomSource
+import com.furuarc.core.common.le
+import com.furuarc.core.common.readFully
+import com.furuarc.core.image.EntisCodec
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -43,7 +55,7 @@ object NoaFormat : ArchiveFormat {
     private val PASS_SPEC = OptionSpec(
         key = "noapass", kind = OptKind.TEXT,
         en = "Password (encrypted NOA)", id = "Password (NOA terenkripsi)",
-        default = "",
+        default = "", keyFile = true,
         hintEn = "Only for BSHF-encrypted entries. Key Finder can read it from the game's .exe (IDR_COTOMI).",
         hintId = "Hanya untuk entri terenkripsi BSHF. Pencari Kunci bisa membacanya dari .exe game (IDR_COTOMI).",
     )

@@ -106,7 +106,8 @@ Bongkar, kemas dan terjemahkan visual novel di 24 engine (lihat [Engine yang did
 | Bongkar Arsip | Ekstrak seluruh arsip atau hanya file terpilih, satu atau banyak arsip sekaligus. |
 | Kemas Arsip | Buat arsip untuk engine terpilih dari sebuah folder. |
 | Lihat Isi Arsip | Telusuri dan cari isi arsip dengan pratinjau gambar dan teks. |
-| Pencari Kunci | Cari kunci enkripsi di folder game dan file yang memakainya. |
+| Patch Kirikiroid2 | Game Kirikiri klasik dan KirikiriZ: tulis ulang setiap `.xp3` sebagai XP3 polos (Alat VN; arsip Cxdec Hxv4 baru dikenali saja). KirikiriZ juga mendapat patch skrip (`patch.xp3`) dan data terkemas `.pbd` yang diubah ke TJS, termasuk varian terenkripsi "TJS/4s0". |
+| Pencari Kunci | Cari kunci enkripsi di folder game dan file yang memakainya; file kunci (key.toml) di folder juga dibaca dan dicocokkan. |
 | Ekspor Teks Skrip | Kumpulkan dialog dan pilihan ke satu file CSV, TXT, JSON atau JSON VNTP. |
 | Impor Teks Skrip | Masukkan kembali terjemahan CSV, TXT atau JSON ke skrip game. |
 | Daftar Isi Arsip | Simpan nama dan ukuran semua file di dalam arsip. |
@@ -137,7 +138,7 @@ Konversi dan kompres audio, gambar dan video game, satu file atau satu folder pe
 - **Gambar**: PNG, JPG dan WEBP, dengan kualitas, ukuran dan rotasi; dithering opsional saat warna PNG dikurangi.
 - **Video**: MP4 (H.264 / H.265) dan WebM, dengan resolusi, bitrate dan frame rate.
 - **Campuran**: konversi audio, gambar dan video sekaligus dari satu folder.
-- **Konverter Aset Khusus**: ubah format media khusus engine menjadi PNG, JPG, WAV atau OGG.
+- **Konverter Aset Khusus**: ubah format media khusus engine menjadi PNG, JPG, WAV atau OGG (**Konversi ke Aset Dasar**), atau ubah PNG, JPG, WAV, OGG kembali menjadi format khusus (**Konversi ke Aset Khusus**: Siglus .g00/.nwa, Majiro .rct/.rc8, Kirikiri .tlg/.ovk, Adv32 Circus .crx/.pgd, Artemis .pgd, Yu-Ris .ycg/.pgd, BGI .ovk).
 - **Konverter Encoding Teks**: Shift-JIS, GBK, Big5 dan EUC-KR ke UTF-8, dan sebaliknya.
 - **Kompres berdasarkan kualitas atau ukuran target**, dengan input beberapa file atau satu folder (struktur dipertahankan).
 - **Preset dan keamanan**: preset engine, pratinjau sampel, cadangan sebelum menimpa dan urungkan per file.
@@ -150,6 +151,18 @@ Konversi dan kompres audio, gambar dan video game, satu file atau satu folder pe
 - **Editor File Teks Biasa**: `.txt`, `.ini`, `.ks`, `.rpy` dan sejenisnya, dengan cari dan ganti (regex), lompat ke baris, pewarnaan sintaks, urungkan/ulangi, deteksi encoding otomatis dan draf tersimpan otomatis.
 - **File Teks Berstruktur**: JSON (tampilan pohon dan teks), CSV / TSV (tabel sel), INI / CFG, XML dan Markdown (dengan pratinjau).
 - **Ganti Massal**: cari dan ganti teks di banyak file dalam satu folder, dengan penghitung kecocokan sebelum apa pun diubah.
+
+### Buat Proyek
+
+Alat Game > Buat Proyek (di bawah kartu Alat RPGM dan Alat VN) berisi alur kerja bertahap dari alat yang sudah ada. Pilih arsip sumber dan folder kerja sekali, lalu alat terbuka dengan pilihan itu sudah terisi. Tiap langkah membuka alat yang sesuai, tombol Kembali membawa Anda ke proyek, langkah berikutnya punya tombol "Lanjutkan", dan langkah Bongkar, Ekspor, Impor, Kemas, serta konverter ditandai Selesai otomatis jika berjalan tanpa gagal. Tambah catatan, ganti nama, duplikat, atau hapus proyek (file game tidak pernah dihapus); laporan proyek bisa disalin atau disimpan sebagai file teks.
+
+- **Mekanisme game** (pilihan sebelum langkah, juga ada di dialog buat proyek): RPGM MV / MZ, RPGM XP / VX / VX Ace, atau Visual Novel / umum. Langkahnya menyesuaikan. RPGM MV / MZ tidak punya arsip: sumbernya **Folder game** asli yang tidak diubah, folder kerjanya **Folder hasil**, dan langkahnya Ekspor / Impor teks langsung dari data JSON, Dekripsi aset, Enkripsi ulang aset (kunci `System.json` yang sama, diminta sekali di alatnya), Cek / edit plugin, dan Bandingkan Folder (System.json diabaikan; salin file yang berubah ke folder patch) sebagai pengganti Bongkar dan Kemas. XP / VX / VX Ace dan Visual Novel memakai langkah arsip di bawah.
+- **Proyek Terjemahan**: Bongkar arsip, Ekspor teks, Terjemahkan, Impor teks, Kemas arsip, dan Uji format.
+- **Proyek Audit / Cek Game**: Bongkar arsip, Pindai aset, Cek terjemahan, Cari duplikat, dan Uji format (hanya membaca).
+- **Proyek Pembersihan**: Bongkar arsip, Cadangkan folder, Pindai aset, Cari duplikat, Rapikan nama file, Kecilkan aset, dan Kemas arsip. Kerjakan pada salinan: Pencari Duplikat menghapus file.
+- **Proyek Kompres Game**: Bongkar arsip, Pindai aset, Kompres audio, Kompres gambar, Kompres video, dan Kemas arsip. Aset hasil kompres bisa tidak diterima engine; simpan arsip asli dan uji hasilnya.
+- **Proyek Ekstrak Aset**: Bongkar arsip, Pindai aset, Lihat aset di Media Player, Konversi aset, Cari duplikat, dan Ganti nama massal.
+- **Proyek Buat Patch**: Bongkar arsip asli, Ubah file, Bandingkan dengan asli, Kemas file yang berubah menjadi arsip patch, dan Uji format.
 
 ### Media Player
 
@@ -176,6 +189,7 @@ Alat Pendukung > Media Player berisi Galeri Gambar, Pemutar Audio, dan Pemutar V
 - **Penampil Hex**: isi mentah file berdasarkan offset, dengan pencarian teks dan byte.
 - **Uji Coba Format**: pilih engine (format) lalu unggah arsip aslinya. Aplikasi mengekstrak 1 file acak (batas ukuran bisa kamu atur dalam KB atau MB), mengemasnya menjadi arsip baru, membongkarnya lagi, dan membandingkannya dengan arsip aslimu (isi lewat SHA-256, header, deteksi, ukuran). Kamu bisa menguji 1 file acak (atau file yang kamu sebut namanya), beberapa file, semua file, atau semua file dengan perbandingan byte demi byte ke arsip asli; seed mengulang uji yang sama. Tidak ada folder output; hasilnya tampil sebagai daftar, bisa disalin atau diekspor, dan sampelnya bisa disimpan. Pemeriksaan File punya tombol Uji format ini. Engine yang belum bisa dikemas tidak ditampilkan. Pemeriksaan format dengan contoh buatan yang sama juga berjalan di GitHub Actions.
 - **Pencari File Duplikat**: file identik dalam folder dan subfoldernya.
+- **Bandingkan Folder**: folder asli vs folder diedit (file berubah, baru, dan hilang; kolom Abaikan melewatkan nama seperti `System.json`); file yang berubah dan baru bisa disalin ke folder lain, misalnya untuk membuat patch.
 - **Pemindaian Terjemahan**: kode kontrol, baris panjang, entri kosong dan terjemahan tidak konsisten.
 - **Pencari Kunci**: cari kunci enkripsi dan file yang memakainya.
 
@@ -190,7 +204,7 @@ Alat Pendukung > Media Player berisi Galeri Gambar, Pemutar Audio, dan Pemutar V
 
 ### Pengaturan dan pembaruan
 
-<p align="center"><img src="docs/pictures/11_settings_and_updates.webp" alt="Pengaturan dan pembaruan" width="100%"></p>
+<p align="center"><img src="docs/pictures/11_settings_and_updates.webp" alt="Pengaturan dan Pembaruan" width="100%"></p>
 
 - Tema (terang / gelap), bahasa, warna aksen. Tombol dan ikon memakai gradasi dari warna aksen. Di mode terang latar diberi warna sesuai tema dan kartu tetap putih keabuan dengan bayangan lembut; di mode gelap kartu lebih terang dari latar.
 - Animasi layar: geser samping antar tab, halaman naik dari bawah saat dibuka dan turun saat ditutup (bisa dimatikan di pengaturan Tampilan).
@@ -224,11 +238,11 @@ Untuk kemampuan tiap engine (arsip, kemas, teks skrip), lihat [docs/ENGINES_ID.m
 - Unity: hanya kontainer UnityFS (LZMA / LZ4). Bundle terenkripsi dan objek di dalam file serialized tidak diproses.
 - Tyrano Script: `app.asar` (Electron) dan paket yang menempel di dalam `.exe` belum didukung.
 - Ren'Py: layar (screen) dari `.rpyc` belum didekompilasi dan ditulis sebagai komentar.
-- Kirikiri: belum ada cipher per game, hanya XOR 1 byte opsional.
+- Kirikiri: XOR 1 byte opsional, atau kunci per file (byte rendah Adler-32 file itu sendiri) yang terdeteksi otomatis. Menu Patch Kirikiroid2 mengubah arsip game Kirikiri klasik menjadi XP3 polos (belum diuji di Kirikiroid2).
 
 ## Instalasi
 
-Unduh APK terbaru dari halaman [Releases](https://github.com/Fueeru26/FuruArc/releases) lalu pasang. Membutuhkan **Android 7.0 (API 24)** atau lebih baru. Setiap rilis mencantumkan checksum SHA-256 dari APK (dan melampirkan `SHA256SUMS.txt`) agar kamu bisa memverifikasi unduhannya.
+Unduh APK terbaru dari halaman [Releases](https://github.com/Fueeru26/FuruArc/releases) lalu pasang. Membutuhkan **Android 7.0 (API 24)** atau lebih baru.
 
 ## Build dari source
 
@@ -265,14 +279,17 @@ FuruArc/
 │       ├── res/                          Ikon, cover engine, aturan backup
 │       └── java/
 │           ├── com/furuarc/
-│           │   ├── MainActivity.kt       Navigasi dan kerangka aplikasi
-│           │   ├── *Jobs.kt              Tugas panjang (RPGM, skrip, media, plugin, pemeriksaan)
-│           │   ├── core/                 Antarmuka arsip, registri format, pembaca/penulis, pemeriksa pembaruan
+│           │   ├── app/                  MainActivity, MainViewModel, service latar depan, state navigasi
+│           │   ├── engine/               Model engine (engine yang didukung dan alatnya)
+│           │   ├── jobs/                 Tugas panjang (RPGM, skrip, media, plugin, pemeriksaan, patch KiriKiri)
+│           │   ├── core/                 Logika per fitur: common, image, audio, media, script/<engine>, rpgm, renpy,
+│           │   │                         kirikiri, game, plugin, check, keys, translate, text, unity, update, project
 │           │   ├── formats/              Satu file per format arsip engine
 │           │   ├── storage/              Helper Storage Access Framework
 │           │   ├── settings/             Pengaturan aplikasi
-│           │   ├── i18n/                 Teks UI (ID/EN) dan data terjemahan JA/ZH/KO
-│           │   └── ui/                   Layar Compose, komponen dan tema
+│           │   ├── i18n/                 Teks UI (ID/EN); tabel JA/ZH/KO di i18n/data/
+│           │   └── ui/                   Layar Compose per fitur (components, theme, nav, home, media, imageeditor,
+│           │                             rpgm, textedit, game, tools, archive, settings, common)
 │           ├── net/sourceforge/lame/     java-lame (LGPL), encoder MP3
 │           └── org/xiph/                 vorbis-java (gaya BSD), encoder OGG/Vorbis
 ├── docs/

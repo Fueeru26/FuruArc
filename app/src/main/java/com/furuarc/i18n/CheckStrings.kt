@@ -1,10 +1,10 @@
 package com.furuarc.i18n
 
-import com.furuarc.core.FtKind
-import com.furuarc.core.FtLevel
-import com.furuarc.core.RtKind
-import com.furuarc.core.RtLine
-import com.furuarc.core.FtResult
+import com.furuarc.core.check.FtKind
+import com.furuarc.core.check.FtLevel
+import com.furuarc.core.check.FtResult
+import com.furuarc.core.check.RtKind
+import com.furuarc.core.check.RtLine
 import com.furuarc.settings.Lang
 
 /** Text for the File & Folder Inspector menu (seven tools). Separated from [Str] because of the parameter limit. */

@@ -106,7 +106,8 @@ Unpack, pack and translate visual novels across 24 engines (see [Supported engin
 | Unpack Archive | Extract an entire archive or only selected files, one archive or many at once. |
 | Pack Archive | Create an archive for the chosen engine from a folder. |
 | View Archive Contents | Browse and search inside an archive with image and text previews. |
-| Key Finder | Find the encryption key in a game folder and the files that use it. |
+| Kirikiroid2 Patch | Classic KiriKiri and KiriKiri Z games: rewrite every `.xp3` as a plain XP3 (VN Tools; Cxdec Hxv4 archives are only recognised). KiriKiri Z also gets a script patch (`patch.xp3`) and `.pbd` packed data converted to TJS, including the encrypted "TJS/4s0" variant. |
+| Key Finder | Find the encryption key in a game folder and the files that use it; a key file (key.toml) in the folder is read and checked too. |
 | Export Script Text | Collect dialogue and choices into one CSV, TXT, JSON or JSON VNTP file. |
 | Import Script Text | Put a CSV, TXT or JSON translation back into the game scripts. |
 | Archive Contents List | Save the names and sizes of all files in an archive. |
@@ -137,7 +138,7 @@ Convert and compress game audio, images and video, one file or a whole folder.
 - **Image**: PNG, JPG and WEBP, with quality, size and rotation; optional dithering when PNG colors are reduced.
 - **Video**: MP4 (H.264 / H.265) and WebM, with resolution, bitrate and frame rate.
 - **Mixed**: convert audio, images and video together from one folder.
-- **Special Asset Converter**: turn special engine media formats into PNG, JPG, WAV or OGG.
+- **Special Asset Converter**: turn special engine media formats into PNG, JPG, WAV or OGG (**Convert to Basic Assets**), or turn PNG, JPG, WAV or OGG back into special formats (**Convert to Special Assets**: Siglus .g00/.nwa, Majiro .rct/.rc8, Kirikiri .tlg/.ovk, Adv32 Circus .crx/.pgd, Artemis .pgd, Yu-Ris .ycg/.pgd, BGI .ovk).
 - **Text Encoding Converter**: Shift-JIS, GBK, Big5 and EUC-KR to UTF-8, and back.
 - **Compress by quality or by target size**, with pick-many-files or whole-folder input (structure is kept).
 - **Presets and safety**: engine presets, sample preview, backup before overwriting and undo per file.
@@ -150,6 +151,18 @@ Convert and compress game audio, images and video, one file or a whole folder.
 - **Plain Text Editor**: `.txt`, `.ini`, `.ks`, `.rpy` and similar, with find and replace (regex), go to line, syntax highlighting, undo/redo, automatic encoding detection and auto-saved drafts.
 - **Structured Text**: JSON (tree and text views), CSV / TSV (cell table), INI / CFG, XML and Markdown (with preview).
 - **Bulk Replace**: find and replace text across many files in one folder, with a match counter before anything is changed.
+
+### Create Project
+
+Game Tools > Create Project (below the RPGM Tools and VN Tools cards) holds step-by-step workflows built from the existing tools. Pick a source archive and a work folder once and the tools open with them filled in. Each step opens the matching tool, Back returns to the project, the next step has a "Continue" button, and Unpack, Export, Import, Pack and converter steps are marked Done automatically when they ran without failures. Add a note, rename, duplicate or delete a project (game files are never deleted); a project report can be copied or saved as a text file.
+
+- **Game mechanism** (selector before the steps, also in the create dialog): RPGM MV / MZ, RPGM XP / VX / VX Ace or Visual Novel / general. The steps follow it. RPGM MV / MZ has no archive: the source is the untouched **Game folder**, the work folder is the **Result folder**, and the steps are Export / Import text straight from the JSON data, Decrypt assets, Re-encrypt assets (same `System.json` key, asked once in the tool), Check / edit plugins and Compare Folders (System.json ignored; copy the changed files into the patch folder) instead of Unpack and Pack. XP / VX / VX Ace and Visual Novel use the archive steps below.
+- **Translation Project**: Unpack archive, Export text, Translate, Import text, Pack archive and Format test.
+- **Compress Game Project**: Unpack archive, Scan assets, Compress audio, Compress images, Compress video and Pack archive. Compressed assets may not be accepted by the engine; keep the original archive and test the result.
+- **Extract Assets Project**: Unpack archive, Scan assets, View assets in the Media Player, Convert assets, Find duplicates and Batch rename.
+- **Make Patch Project**: Unpack the original, Edit files, Compare with the original, Pack the changed files as the patch archive and Format test.
+- **Audit / Check Game Project**: Unpack, Scan assets, Check translations, Find duplicates and Format test (read-only checks).
+- **Clean Up Project**: Unpack, Back up the folder, Scan assets, Find duplicates, Tidy file names, Shrink assets and Pack. Work on a copy: the Duplicate Finder deletes files.
 
 ### Media Player
 
@@ -176,6 +189,7 @@ Support Tools > Media Player has Image Gallery, Audio Player and Video Player.
 - **Hex Viewer**: raw file content by offset, with text and byte search.
 - **Format Test**: choose an engine (format) and upload a real archive of it. The app extracts one random file (up to a size limit you set in KB or MB), packs it into a new archive, unpacks that and compares it with your original (content by SHA-256, header, detection, size). You can test one random file (or a file you name), several, all, or all with a byte-for-byte comparison against the original; the seed repeats a test. No output folder; the result is listed, can be copied or exported, and the samples can be saved. File Inspection has a Test this format button. Engines that cannot be packed yet are not listed. The same format checks with generated samples also run in GitHub Actions.
 - **Duplicate File Finder**: identical files in a folder and its sub-folders.
+- **Compare Folders**: original vs edited folder (changed, new and missing files; an Ignore field leaves out names such as `System.json`); the changed and new files can be copied to another folder, for example to build a patch.
 - **Translation Scan**: control codes, long lines, empty entries and inconsistent translations.
 - **Key Finder**: find the encryption key and the files that use it.
 
@@ -190,7 +204,7 @@ Support Tools > Media Player has Image Gallery, Audio Player and Video Player.
 
 ### Settings and updates
 
-<p align="center"><img src="docs/pictures/11_settings_and_updates.webp" alt="Settings and updates" width="100%"></p>
+<p align="center"><img src="docs/pictures/11_settings_and_updates.webp" alt="Settings and Updates" width="100%"></p>
 
 - Theme (light / dark), language, accent color. Buttons and icon badges use a gradient derived from the accent color. In light mode the background is tinted by the theme color and cards stay near-white with a soft shadow; in dark mode cards are lighter than the background.
 - Screen animations: sideways slide between tabs, pages rise from the bottom when opened and sink when closed (switch off in Display settings).
@@ -224,11 +238,11 @@ For what each engine supports (archive, pack, script text), see [docs/ENGINES.md
 - Unity: only the UnityFS container (LZMA / LZ4). Encrypted bundles and objects inside serialized files are not processed.
 - Tyrano Script: `app.asar` (Electron) and packages attached inside an `.exe` are not supported.
 - Ren'Py: screens are not decompiled from `.rpyc` yet and are written as comments.
-- Kirikiri: no per-game cipher, only an optional 1-byte XOR.
+- Kirikiri: an optional 1-byte XOR, or a per-file key (low byte of the file's own Adler-32) that is detected automatically. The Kirikiroid2 Patch menu converts a classic KiriKiri game's archives to plain XP3 (untested in Kirikiroid2).
 
 ## Installation
 
-Download the latest APK from the [Releases](https://github.com/Fueeru26/FuruArc/releases) page and install it. Requires **Android 7.0 (API 24)** or newer. Every release lists the SHA-256 checksum of the APK (and attaches `SHA256SUMS.txt`) so you can verify the download.
+Download the latest APK from the [Releases](https://github.com/Fueeru26/FuruArc/releases) page and install it. Requires **Android 7.0 (API 24)** or newer.
 
 ## Building from source
 
@@ -265,14 +279,17 @@ FuruArc/
 │       ├── res/                          Icons, engine covers, backup rules
 │       └── java/
 │           ├── com/furuarc/
-│           │   ├── MainActivity.kt       Navigation and app shell
-│           │   ├── *Jobs.kt              Long-running jobs (RPGM, scripts, media, plugins, inspection)
-│           │   ├── core/                 Archive interfaces, format registry, readers/writers, update checker
+│           │   ├── app/                  MainActivity, MainViewModel, foreground services, navigation state
+│           │   ├── engine/               Engine model (supported engines and their tools)
+│           │   ├── jobs/                 Long-running jobs (RPGM, scripts, media, plugins, inspection, KiriKiri patch)
+│           │   ├── core/                 Logic by feature: common, image, audio, media, script/<engine>, rpgm, renpy,
+│           │   │                         kirikiri, game, plugin, check, keys, translate, text, unity, update, project
 │           │   ├── formats/              One file per engine archive format
 │           │   ├── storage/              Storage Access Framework helpers
 │           │   ├── settings/             App settings
-│           │   ├── i18n/                 UI strings (ID/EN) and JA/ZH/KO translation data
-│           │   └── ui/                   Compose screens, components and theme
+│           │   ├── i18n/                 UI strings (ID/EN); JA/ZH/KO tables in i18n/data/
+│           │   └── ui/                   Compose screens by feature (components, theme, nav, home, media, imageeditor,
+│           │                             rpgm, textedit, game, tools, archive, settings, common)
 │           ├── net/sourceforge/lame/     java-lame (LGPL), MP3 encoder
 │           └── org/xiph/                 vorbis-java (BSD-style), OGG/Vorbis encoder
 ├── docs/

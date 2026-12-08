@@ -1,8 +1,7 @@
 package com.furuarc.i18n
 
+import com.furuarc.core.plugin.PluginStr2
 import com.furuarc.settings.Lang
-
-import com.furuarc.core.PluginStr2
 
 /** Teks Pengelola Plugin (Pemindai Plugin dan Editor Plugin.js). */
 class PluginStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID else Lang.EN) : PluginStr2 {

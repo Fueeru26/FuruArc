@@ -2,6 +2,23 @@
 
 All notable changes to FuruArc are listed here.
 
+> **For contributors and future sessions: keep the folder structure as it is.** The source is organised by responsibility (`app/`, `engine/`, `jobs/`, `core/<feature>/`, `formats/`, `i18n/`, `storage/`, `settings/`, `ui/<feature>/`; see "Project structure" in README.md). Do not pile new code into an existing file: **add a new file** (in the matching folder, named after what it holds) for every new function, screen or feature, and keep one responsibility per file. Shared helpers already exist and must be reused instead of copied: byte readers in `core/common/ByteOps.kt`, hex/size formatting in `core/common/Format.kt`, `ByteArray.le()/be()` in `core/common/IoUtil.kt`, and the UI kit in `ui/components/` (`Dialogs`, `Pickers`, `Progress` with `AccentBar`, `Rounded`, `Cards`, `Buttons`, ...). New UI text goes in `i18n/` for all five languages (ID/EN/JA/ZH/KO). JA/ZH/KO table rows go in `i18n/data/TrDataPart4.kt`.
+
+## 1.07
+
+### Added
+- **Create Project** (Game Tools tab): ready-made step-by-step workflows for Translation, Compress Game, Extract Assets, Make Patch, Audit / Check Game and Clean Up. Choose the game type (RPGM MV / MZ, RPGM XP / VX / VX Ace or Visual Novel), pick a source and work folder once, and each step opens the matching tool. Projects can be duplicated, and a project report can be copied or saved. The **?** button in each project list explains that project type.
+- **Kirikiroid2 Patch** (VN Tools): turns the XP3 archives of classic KiriKiri and KiriKiri Z games into archives that Kirikiroid2 can open, folder to folder. The KiriKiri Z patch also fixes games that close right after starting.
+- **Convert to Special Assets**: converts normal images and audio back into engine formats (Siglus `.g00` / `.nwa`, Majiro `.rct` / `.rc8`, Kirikiri `.tlg` / `.ovk`, BGI `.ovk`, Circus `.crx` / `.pgd`, Artemis `.pgd`, Yu-Ris `.ycg` / `.pgd`), with compression and audio sample rate options. Engines that cannot be written yet open Convert to Basic Assets directly.
+- **Compare Folders**: an **Ignore** field to skip files such as `System.json`.
+- **Load key file** button in Unpack / Pack for SiglusEngine, CatSystem2 and NOA.
+
+### Fixed
+- Siglus: the pack integrity check no longer reports the helper file `_FuruArc_Siglus.meta`, and scene names, font names and other identifiers are no longer exported or replaced in translations.
+- Online Translation no longer freezes with files of tens of thousands of lines.
+- XP3 archives with a per-file key now show correct images and sounds.
+- Key Finder (SiglusEngine) finds keys in more games.
+
 ## 1.06
 
 ### Changed
@@ -21,7 +38,7 @@ All notable changes to FuruArc are listed here.
 - **Lists**: every list (Plugin lists and issues, folder check results, the file list of the text editors, Key Finder files, Compare Checks results, Duplicate File Finder groups, Name Optimizer previews, Bulk Rename preview, Bulk Replace matches, Format Test results) sits on a label background with 50 items per page; the page buttons appear only above 50 items. Bulk Rename has an Options part and a Preview part.
 - **Text areas**: the View and the Edit text areas, including the JSON tree and text views and the CSV / INI table editors, sit on an opaque label background like the Hex Viewer. In the File Text Editor, the Edit button of the View mode opens the file in the editor at once.
 - **Options parts**: a part that only holds text (the note of the script tools) has no label background; the Output Folder of the File Splitter and File Cutter sits outside the Options background. In Format Test the description is a collapsible text below the engine choice inside Options.
-- **Guide**: the ‹ and › buttons of the search bar sit on a label background. The sort menus are narrower (232dp) and the Game Assets card menu is narrower still (144dp).
+- **Guide**: the ‹ and › buttons of the search bar sit on a label background; the Source page lists Tyranor Next (reference for the look of the app) at the bottom. The sort menus are narrower (232dp) and the Game Assets card menu is narrower still (144dp).
 - **Game Assets cards**: the round menu button is white and translucent in light mode, and its menu has the same border and shadow as the sort menu.
 - **Media Player settings file**: export and import now also carry the last played audio and video, the Gallery and the Queues (with their labels), besides the settings, folders, collections, playlists and favorites. Folder access can only be restored on the same device.
 - **Media Player**: the Gallery and the Audio / Video Queue have a sort icon to the left of the search icon. It sorts the list itself (so the play order follows). Gallery: file name, newest, oldest, size, random. Audio: title, artist, file name, duration, newest, oldest, size, random. Video: file name, duration, newest, oldest, size, random. Title, artist and duration are read from the file tags.
@@ -35,7 +52,7 @@ All notable changes to FuruArc are listed here.
 - **More colorful light mode**: the app background and card borders are tinted by the theme color, while cards stay near-white with a soft shadow, so menu cards clearly stand out from the background. In dark mode cards are clearly lighter than the background. Input controls (dropdown, dropdown menu, text field) use only a light tint of the card color and a softer border, so they no longer look heavy.
 - Cover placeholders (album art, thumbnails) keep their soft flat color.
 - **Card shadows in dark mode too**: Classic and Soft cards cast a grey-black shadow in light mode and the mirrored version in dark mode, a soft white glow below and around the card (the dark background is almost black so it stays visible). Game Assets cards and the Engine List cards (cover, border, shadow and name) have the same shadow and play the press, scroll jelly and entrance animations as one piece.
-- **Screen animations** (modelled on the motion code of Tyranor Next; follow the Animations switch): switching between the four main tabs moves the whole page sideways with a spring (in the direction of the tab order, 6% depth scale and fade); opening a menu or page makes it rise from the bottom over the full screen height while the previous page recedes; going back sinks the page down again. Cards, buttons and chips shrink quickly when pressed and bounce back with overshoot (cards to 92%). While a list scrolls fast its cards stretch a little along the scroll direction and spring back when it stops (scroll jelly). Cards of a new screen pop in one after the other from top to bottom (staggered entrance).
+- **Screen animations** (modelled on the motion code of Tyranor Next; all follow the Animations switch): switching between the four main tabs moves the whole page sideways with a spring (in the direction of the tab order, 6% depth scale and fade); opening a menu or page makes it rise from the bottom over the full screen height while the previous page recedes; going back sinks the page down again. Cards, buttons and chips shrink quickly when pressed and bounce back with overshoot (cards to 92%). While a list scrolls fast its cards stretch a little along the scroll direction and spring back when it stops (scroll jelly). Cards of a new screen pop in one after the other from top to bottom (staggered entrance).
 - **Translation Editor**: in the translation area every row (Original Text and the translation field) sits on its own label background (rounded panel with a thin rim, in the card colours of the selected style) so rows are easy to tell apart on the blossom artwork.
 - Guide (Settings, Translation Editor), README, README_ID and the language files (`docs/languages`, Settings guide entry) describe the new options.
 

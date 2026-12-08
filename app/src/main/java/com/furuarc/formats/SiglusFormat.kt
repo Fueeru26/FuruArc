@@ -1,6 +1,17 @@
 package com.furuarc.formats
 
-import com.furuarc.core.*
+import com.furuarc.core.common.ArchiveFormat
+import com.furuarc.core.common.Entry
+import com.furuarc.core.common.OptKind
+import com.furuarc.core.common.OptionSpec
+import com.furuarc.core.common.Options
+import com.furuarc.core.common.PackInput
+import com.furuarc.core.common.Progress
+import com.furuarc.core.common.RandomSource
+import com.furuarc.core.common.le
+import com.furuarc.core.common.readFully
+import com.furuarc.core.keys.SiglusKeys
+import com.furuarc.core.script.siglus.SiglusCodec
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -15,7 +26,8 @@ val SIGLUS_KEY_SPEC = OptionSpec(
     key = "skey", kind = OptKind.TEXT,
     en = "Exe key (only if the game needs it)", id = "Kunci exe (hanya jika game memerlukannya)",
     hintEn = "Exe key (only if the game needs it). Leave empty: for Scene.pck the key is found automatically. Gameexe.dat needs the key if it is encrypted (use Key Finder): 16 hex bytes (e.g. 0x12, 0x34, … or 32 hex digits) or the 暗号 text.",
-    hintId = "Kunci exe (hanya jika game memerlukannya). Kosongkan: untuk Scene.pck kunci dicari otomatis. Gameexe.dat yang terenkripsi butuh kunci (cari dengan Pencari Kunci): 16 byte hex (mis. 0x12, 0x34, … atau 32 digit hex) atau teks 暗号.",
+    hintId = "Kunci exe (hanya jika game memerlukannya). Kosongkan: untuk Scene.pck kunci dicari otomatis. Gameexe.dat yang terenkripsi butuh kunci (cari dengan Pencari Kunci): 16 byte hex (mis. 0x12, 0x34, … atau 32 digit hex) atau teks 暗号. Bisa juga dimuat dari file kunci (key.toml).",
+    keyFile = true,
 )
 
 private fun keyOf(opts: Options): ByteArray? {
@@ -43,6 +55,11 @@ object SiglusPckFormat : ArchiveFormat {
 
     override val packOptions = listOf(SIGLUS_KEY_SPEC)
     override val unpackOptions = listOf(SIGLUS_KEY_SPEC)
+
+    override fun isSidecar(name: String): Boolean {
+        val base = name.replace('\\', '/').substringAfterLast('/')
+        return base == META || base == META_OLD
+    }
 
     override fun matches(head: ByteArray) = head.size >= 4 && head.le().getInt(0) == HDR
 
@@ -98,6 +115,13 @@ object SiglusPckFormat : ArchiveFormat {
         val h = readHdr(src)
         if (h.mod == 0) return null
         return SiglusKeys.find(rawBlobs(src, h), cancelled)
+    }
+
+    /** Tests a given exe key (for example from key.toml) against the scenes of this Scene.pck. null if the file is not encrypted. */
+    fun checkKey(src: RandomSource, key: ByteArray): SiglusKeys.Result? {
+        val h = readHdr(src)
+        if (h.mod == 0) return null
+        return SiglusKeys.check(rawBlobs(src, h), key)
     }
 
     private fun resolveKey(src: RandomSource, h: Hdr, opts: Options): ByteArray? {

@@ -1,6 +1,15 @@
 package com.furuarc.formats
 
-import com.furuarc.core.*
+import com.furuarc.core.common.ArchiveFormat
+import com.furuarc.core.common.ENCODING_SPEC
+import com.furuarc.core.common.Entry
+import com.furuarc.core.common.IoUtil
+import com.furuarc.core.common.Options
+import com.furuarc.core.common.PackInput
+import com.furuarc.core.common.Progress
+import com.furuarc.core.common.RandomSource
+import com.furuarc.core.common.le
+import com.furuarc.core.common.readFully
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -74,7 +83,7 @@ object ShiinaRioFormat : ArchiveFormat {
         // nearer to the header wins (a wrong XOR gives huge offsets).
         val plain = parse(raw, indexOff, cs)
         val x = raw.copyOf()
-        val bb = ByteBuffer.wrap(x).order(ByteOrder.LITTLE_ENDIAN)
+        val bb = x.le()
         var i = 0
         while (i + 4 <= x.size) { bb.putInt(i, bb.getInt(i) xor indexOff.toInt()); i += 4 }
         val xored = parse(x, indexOff, cs)
@@ -142,7 +151,7 @@ object ShiinaRioFormat : ArchiveFormat {
                 off += w
             }
             val idx = recs.toByteArray()
-            val ib = ByteBuffer.wrap(idx).order(ByteOrder.LITTLE_ENDIAN)
+            val ib = idx.le()
             var i = 0
             while (i + 4 <= idx.size) { ib.putInt(i, ib.getInt(i) xor off.toInt()); i += 4 }
             raf.seek(off)

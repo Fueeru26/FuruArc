@@ -17,6 +17,7 @@ local.properties
 # Signing (never commit keys)
 *.jks
 *.keystore
+!app/debug.keystore
 keystore.properties
 
 # OS

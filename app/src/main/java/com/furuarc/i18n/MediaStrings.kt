@@ -289,6 +289,80 @@ class MediaStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID
         "CRX images become .png (24-bit, 32-bit with alpha, or paletted). Differential CRX (CRXD, e.g. facial expressions) is merged with its base image automatically; the base file must be selected/present in the same folder (its name is stored in the file). Zstd-compressed CRX (newer versions) is not supported yet.",
     )
 
+    // ---- Konversi ke Aset Khusus (kebalikan Konverter Aset Khusus) ----
+    val spToBasic get() = t("Konversi ke Aset Dasar", "Convert to Basic Assets")
+    val spToBasicSub get() = t("Ubah aset khusus menjadi PNG, JPG, OGG atau WAV", "Turn special assets into PNG, JPG, OGG or WAV")
+    val spToSpecial get() = t("Konversi ke Aset Khusus", "Convert to Special Assets")
+    val spToSpecialSub get() = t("Ubah PNG, JPG, OGG atau WAV kembali menjadi aset khusus", "Turn PNG, JPG, OGG or WAV back into special assets")
+    val spRevNone get() = t("Konversi ke aset khusus belum tersedia untuk engine ini. Tersedia untuk Adv32 (Circus), Artemis, BGI, Kirikiri, Majiro, Siglus, dan Yu-Ris. CatSystem 2, EntisGLS, dan NeXAS belum bisa ditulis.", "Converting to special assets is not available for this engine yet. It is available for Adv32 (Circus), Artemis, BGI, Kirikiri, Majiro, Siglus and Yu-Ris. CatSystem 2, EntisGLS and NeXAS cannot be written yet.")
+    val spRevFormat get() = t("Format hasil", "Output format")
+    val spRevG00 get() = t("G00 (dari gambar)", "G00 (from an image)")
+    val spRevNwa get() = t("NWA (dari audio)", "NWA (from audio)")
+    val spRevRct get() = t("RCT (dari gambar)", "RCT (from an image)")
+    val spRevOvk get() = t("OVK (dari file OGG)", "OVK (from OGG files)")
+    val spRevCompress get() = t("Kompresi", "Compression")
+    val spRevCompNone get() = t("Tanpa (cepat)", "None (fast)")
+    val spRevCompSmall get() = t("Kecil (lebih lambat)", "Smaller (slower)")
+    val spRevRate get() = t("Sample rate", "Sample rate")
+    val spRevChannels get() = t("Kanal", "Channels")
+    val spRevSrc get() = t("Asli", "As source")
+    val spRevMono get() = t("Mono", "Mono")
+    fun spRevTarget(id: String): String = when (id) {
+        "g00" -> spRevG00
+        "nwa" -> spRevNwa
+        "rct" -> spRevRct
+        "tlg" -> t("TLG (dari gambar)", "TLG (from an image)")
+        "ycg" -> t("YCG (dari gambar)", "YCG (from an image)")
+        "pgd" -> t("PGD (dari gambar)", "PGD (from an image)")
+        "crx" -> t("CRX (dari gambar)", "CRX (from an image)")
+        "rc8" -> t("RC8 (gambar abu-abu)", "RC8 (gray image)")
+        "rc8a" -> t("RC8 (mask alpha, nama_.rc8)", "RC8 (alpha mask, name_.rc8)")
+        else -> spRevOvk
+    }
+    fun spRevHint(id: String): String = when (id) {
+        "g00" -> t(
+            "Gambar PNG, JPG, WebP atau BMP menjadi .g00. Gambar tanpa transparansi menjadi G00 tipe 0 (24-bit); gambar dengan transparansi menjadi tipe 2 (32-bit, satu potongan). Dengan Kompresi \"Kecil\" data dikompres LZ (biasanya jauh lebih kecil); dengan \"Tanpa\" data disimpan apa adanya, lebih cepat tetapi lebih besar. Hasil sudah diuji bolak-balik dengan pembaca G00 di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "A PNG, JPG, WebP or BMP image becomes a .g00. An image without transparency becomes G00 type 0 (24-bit); an image with transparency becomes type 2 (32-bit, one cut). With Compression set to Smaller the data is LZ-compressed (usually much smaller); with None it is stored as it is, which is faster but larger. The result was tested both ways with this app's G00 reader, but not with a real game, so try it on a copy first.",
+        )
+        "nwa" -> t(
+            "Audio (WAV, OGG, MP3, M4A, FLAC, ...) menjadi .nwa berisi PCM 16-bit tanpa kompresi (mode -1), mono atau stereo, sehingga file lebih besar dari NWA asli. Menurunkan sample rate atau memilih mono membuatnya lebih kecil. Hasil sudah diuji bolak-balik dengan pembaca NWA di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "Audio (WAV, OGG, MP3, M4A, FLAC, ...) becomes a .nwa holding uncompressed 16-bit PCM (mode -1), mono or stereo, so the file is larger than an original NWA. Lowering the sample rate or choosing mono makes it smaller. The result was tested both ways with this app's NWA reader, but not with a real game, so try it on a copy first.",
+        )
+        "rct" -> t(
+            "Gambar PNG, JPG, WebP atau BMP menjadi .rct (versi 0, tanpa enkripsi, 24-bit, tidak dikompres). Transparansi dibuang karena Majiro menyimpannya di file .rc8 terpisah: untuk gambar bertransparansi, buat juga mask alpha dengan format RC8 (mask alpha) dan simpan kedua file bersama. Hasil sudah diuji bolak-balik dengan pembaca RCT di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "A PNG, JPG, WebP or BMP image becomes an .rct (version 0, not encrypted, 24-bit, not compressed). Transparency is dropped because Majiro keeps it in a separate .rc8 file: for an image with transparency, also make the alpha mask with the RC8 (alpha mask) format and keep both files together. The result was tested both ways with this app's RCT reader, but not with a real game, so try it on a copy first.",
+        )
+        "tlg" -> t(
+            "Gambar menjadi file TLG5.0 (24-bit, atau 32-bit bila bertransparansi) dengan data disimpan mentah, sehingga lebih besar dari TLG asli. Hasil sudah diuji bolak-balik dengan pembaca TLG di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An image becomes a TLG5.0 file (24-bit, or 32-bit when it has transparency) with the data stored raw, so it is larger than an original TLG. The result was tested both ways with this app's TLG reader, but not with a real game, so try it on a copy first.",
+        )
+        "ycg" -> t(
+            "Gambar menjadi .ycg Yu-Ris (metode 1: piksel BGRA dalam satu blok zlib). Kompresi \"Kecil\" memakai tingkat zlib terkuat, \"Tanpa\" yang tercepat. Hasil sudah diuji bolak-balik dengan pembaca YCG di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An image becomes a Yu-Ris .ycg (method 1: BGRA pixels in one zlib block). Compression Smaller uses the strongest zlib level, None the fastest. The result was tested both ways with this app's YCG reader, but not with a real game, so try it on a copy first.",
+        )
+        "pgd" -> t(
+            "Gambar menjadi .pgd jenis 'GE' Softpal (metode 1: bidang A, R, G, B di balik aliran LZ, selalu 32-bit). Kompresi \"Kecil\" mencari pengulangan data, \"Tanpa\" menyimpan bidang apa adanya. Aplikasi ini hanya membaca jenis PGD ini, jadi hanya ini yang ditulis; engine yang memakai jenis PGD lain butuh file berbeda. Hasil sudah diuji bolak-balik dengan pembaca PGD di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An image becomes a .pgd of the Softpal 'GE' kind (method 1: planes A, R, G, B behind an LZ stream, always 32-bit). Compression Smaller searches for repeats, None stores the planes as they are. This app only reads this PGD kind, so it is the only one written; engines that use another PGD kind need a different file. The result was tested both ways with this app's PGD reader, but not with a real game, so try it on a copy first.",
+        )
+        "crx" -> t(
+            "Gambar menjadi .crx Circus (CRXG, zlib dengan filter selisih kiri di setiap baris): 24-bit, atau 32-bit bila bertransparansi. Kompresi \"Kecil\" memakai tingkat zlib terkuat, \"Tanpa\" yang tercepat. Hasil sudah diuji bolak-balik dengan pembaca CRX di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An image becomes a Circus .crx (CRXG, zlib with a left-difference filter on every row): 24-bit, or 32-bit when it has transparency. Compression Smaller uses the strongest zlib level, None the fastest. The result was tested both ways with this app's CRX reader, but not with a real game, so try it on a copy first.",
+        )
+        "rc8" -> t(
+            "Gambar menjadi .rc8 Majiro berupa gambar abu-abu 256 tingkat (kecerahan tiap piksel), tidak dikompres. Hasil sudah diuji bolak-balik dengan pembaca RC8 di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An image becomes a Majiro .rc8 that is a 256-level gray image (the brightness of each pixel), not compressed. The result was tested both ways with this app's RC8 reader, but not with a real game, so try it on a copy first.",
+        )
+        "rc8a" -> t(
+            "Membuat mask alpha sebuah gambar sebagai 'nama_.rc8' (file yang dipasangkan Majiro dengan RCT bernama sama): tiap piksel menyimpan 255 dikurangi opasitasnya. Ubah gambar yang sama ke RCT juga, simpan kedua file bersama, dan ukurannya harus sama. Hasil sudah diuji bolak-balik dengan pembaca RC8 dan RCT di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "Makes the alpha mask of an image as 'name_.rc8' (the file Majiro pairs with the RCT of the same name): each pixel stores 255 minus its opacity. Convert the same image to RCT too, keep both files together, and the sizes must match. The result was tested both ways with this app's RC8 and RCT readers, but not with a real game, so try it on a copy first.",
+        )
+        "ovk" -> t(
+            "File .ogg menjadi .ovk berisi satu entri (nomor diambil dari angka pada nama file, atau 0). File .zip berisi .ogg (misalnya hasil konversi OVK ke aset dasar) menjadi satu .ovk dengan semua entri berurut nama. Ogg dimasukkan apa adanya tanpa diubah. Hasil sudah diuji bolak-balik dengan pembaca OVK di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "An .ogg file becomes an .ovk with one entry (the number is taken from the digits in the file name, or 0). A .zip of .ogg files (for example the result of converting an OVK to basic assets) becomes one .ovk with all entries in name order. The Ogg data is stored as it is, unchanged. The result was tested both ways with this app's OVK reader, but not with a real game, so try it on a copy first.",
+        )
+        else -> ""
+    }
+
     fun spEngineSub(id: String): String = when (id) {
         "circus" -> t("Gambar .crx, .pgd, .pna · audio .pcm", "Images .crx, .pgd, .pna · audio .pcm")
         "artemis" -> t("Gambar .pgd", "Images .pgd")

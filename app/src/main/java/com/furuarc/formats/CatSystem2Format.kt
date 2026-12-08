@@ -1,6 +1,19 @@
 package com.furuarc.formats
 
-import com.furuarc.core.*
+import com.furuarc.core.common.ArchiveFormat
+import com.furuarc.core.common.Choice
+import com.furuarc.core.common.ENCODING_SPEC
+import com.furuarc.core.common.Entry
+import com.furuarc.core.common.IoUtil
+import com.furuarc.core.common.OptKind
+import com.furuarc.core.common.OptionSpec
+import com.furuarc.core.common.Options
+import com.furuarc.core.common.PackInput
+import com.furuarc.core.common.Progress
+import com.furuarc.core.common.RandomSource
+import com.furuarc.core.common.le
+import com.furuarc.core.common.readFully
+import com.furuarc.core.script.catsystem.CatSystemCrypt
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -87,7 +100,7 @@ object CatSystem2Format : ArchiveFormat {
     private val PASS_SPEC = OptionSpec(
         key = "cs2pass", kind = OptKind.TEXT,
         en = "Password (encrypted INT)", id = "Password (INT terenkripsi)",
-        default = "",
+        default = "", keyFile = true,
         hintEn = "Only for archives with __key__.dat. Use Key Finder on the game's .exe.",
         hintId = "Hanya untuk arsip ber-__key__.dat. Cari lewat Pencari Kunci pada .exe game.",
     )
