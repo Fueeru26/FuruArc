@@ -48,20 +48,27 @@ import com.furuarc.ui.theme.LocalPalette
 import com.furuarc.ui.tools.ExportBar
 import com.furuarc.ui.components.Rounded
 
-/** Create Project menu: one card per kind of project (for now only the Translation Project). */
+/** Create Project menu: two columns of square tiles, one per kind of project (no description). */
 @Composable
-fun ProjectMenuScreen(onTranslation: () -> Unit, onCompress: () -> Unit, onExtract: () -> Unit, onPatch: () -> Unit, onAudit: () -> Unit, onClean: () -> Unit, onLocalize: () -> Unit, onBack: () -> Unit) {
+fun ProjectMenuScreen(onTranslation: () -> Unit, onCompress: () -> Unit, onExtract: () -> Unit, onPatch: () -> Unit, onAudit: () -> Unit, onClean: () -> Unit, onBack: () -> Unit) {
     val j = projectStr(LocalLang.current)
+    val tiles = listOf<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>>(
+        Triple(AppIcons.Translate, j.trTitle, onTranslation),
+        Triple(AppIcons.Folder, j.cmpTitle, onCompress),
+        Triple(AppIcons.Image, j.extTitle, onExtract),
+        Triple(AppIcons.Edit, j.patTitle, onPatch),
+        Triple(AppIcons.Checklist, j.audTitle, onAudit),
+        Triple(AppIcons.Trash, j.clnTitle, onClean),
+    )
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {
         ScreenHeader(j.menuTitle, onBack)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(ScreenGap)) {
-            MenuCard(AppIcons.Translate, j.trTitle, j.trSub, onTranslation)
-            MenuCard(AppIcons.Folder, j.cmpTitle, j.cmpSub, onCompress)
-            MenuCard(AppIcons.Image, j.extTitle, j.extSub, onExtract)
-            MenuCard(AppIcons.Edit, j.patTitle, j.patSub, onPatch)
-            MenuCard(AppIcons.Checklist, j.audTitle, j.audSub, onAudit)
-            MenuCard(AppIcons.Trash, j.clnTitle, j.clnSub, onClean)
-            MenuCard(AppIcons.Brush, j.locTitle, j.locSub, onLocalize)
+            tiles.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ScreenGap)) {
+                    row.forEach { t -> ProjectMenuTile(t.first, t.second, Modifier.weight(1f), t.third) }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -73,12 +80,14 @@ fun ProjectListScreen(type: Int, onOpen: (String) -> Unit, onBack: () -> Unit) {
     val j = projectStr(LocalLang.current)
     LaunchedEffect(Unit) { Projects.load() }
     var creating by remember { mutableStateOf(false) }
+    var showHelp by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var newMech by remember { mutableStateOf(Projects.MECH_VN) }
     val shown = Projects.list.filter { it.type == type }
-    val typeIcon = when (type) { Projects.TYPE_COMPRESS -> AppIcons.Folder; Projects.TYPE_EXTRACT -> AppIcons.Image; Projects.TYPE_PATCH -> AppIcons.Edit; Projects.TYPE_AUDIT -> AppIcons.Checklist; Projects.TYPE_CLEAN -> AppIcons.Trash; Projects.TYPE_LOCALIZE -> AppIcons.Brush; else -> AppIcons.Translate }
+    val typeIcon = when (type) { Projects.TYPE_COMPRESS -> AppIcons.Folder; Projects.TYPE_EXTRACT -> AppIcons.Image; Projects.TYPE_PATCH -> AppIcons.Edit; Projects.TYPE_AUDIT -> AppIcons.Checklist; Projects.TYPE_CLEAN -> AppIcons.Trash; else -> AppIcons.Translate }
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {
         ScreenHeader(j.typeTitle(type), onBack, fixed = true, trailing = {
+            IconButton(onClick = { showHelp = true }) { Icon(AppIcons.HelpOutline, j.helpBtn, tint = p.text) }
             IconButton(onClick = { name = ""; newMech = Projects.MECH_VN; creating = true }) { Icon(Icons.Default.Add, j.newBtn, tint = p.text) }
         })
         if (shown.isEmpty()) {
@@ -95,6 +104,13 @@ fun ProjectListScreen(type: Int, onOpen: (String) -> Unit, onBack: () -> Unit) {
             items(shown.size) { i ->
                 val pr = shown[i]
                 MenuCard(typeIcon, pr.name, j.progress(pr.doneCount(), pr.steps.size)) { onOpen(pr.id) }
+            }
+        }
+    }
+    if (showHelp) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showHelp = false }) {
+            com.furuarc.ui.theme.RowPanel(Modifier.fillMaxWidth().padding(12.dp).clickable { showHelp = false }) {
+                Text(j.typeIntro(type), color = p.text, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()))
             }
         }
     }
@@ -160,7 +176,6 @@ fun ProjectScreen(id: String, onStep: (Project, Int) -> Unit, onDuplicate: (Stri
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(j.progress(pr.doneCount(), pr.steps.size), color = p.text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    DetailLink(j.typeIntro(pr.type), 13.sp, 19.sp)
                 }
             }
             item {

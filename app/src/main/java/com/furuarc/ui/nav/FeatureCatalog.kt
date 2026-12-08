@@ -59,8 +59,6 @@ object FeatureCatalog {
         f("rpgm", AppIcons.Gamepad, s.menuRpgmTitle, tab, "rpg maker rpgm mv mz xp vx ace")
         f("editor", AppIcons.Edit, s.r.edTitle, tab, "terjemahan translation editor draft json csv tl translate")
         f("textedit", AppIcons.Description, tx.menuTitle, tab, "text editor teks txt json csv xml ubah edit")
-        val ie = com.furuarc.i18n.imageEditStr(lang)
-        f("imageedit", AppIcons.Brush, ie.menuTitle, tab, "image editor editor gambar potong crop resize ubah ukuran teks text kuas brush warna color pipet png jpg webp lokalisasi")
         f("textedit.plain", AppIcons.TextFields, tx.plainTitle, txP, "txt text plain teks biasa encoding")
         f("textedit.struct", AppIcons.Layers, tx.structTitle, txP, "json csv xml structured terstruktur tree pohon")
         f("textedit.bulk", AppIcons.SwapHoriz, tx.bulkTitle, txP, "replace ganti massal bulk regex cari")

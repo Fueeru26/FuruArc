@@ -60,6 +60,7 @@ class ProjectStr(private val lang: Lang) {
         "整理已解包的游戏：先备份文件夹，再删除相同文件、修复有问题的文件名（例如非拉丁字符）、缩小媒体资源，然后重新打包。重复文件查找器会从工作文件夹中删除文件，所以不要跳过备份步骤，并保留原始档案。解包、备份、转换和打包在无失败运行后会自动标记为完成，其他步骤需自己勾选。",
         "풀어 놓은 게임을 정리합니다. 먼저 폴더를 백업하고, 같은 파일 삭제, 문제 있는 파일 이름(예: 비라틴 문자) 수정, 미디어 에셋 축소 후 다시 묶습니다. 중복 찾기는 작업 폴더에서 파일을 삭제하므로 백업 단계를 건너뛰지 말고 원본 아카이브를 보관하세요. 풀기·백업·변환·묶기는 실패 없이 실행되면 자동 완료 처리되고, 나머지 단계는 직접 체크합니다.",
     )
+    val helpBtn get() = p("Bantuan", "Help", "ヘルプ", "帮助", "도움말")
     val locTitle get() = p("Proyek Lokalisasi Aset", "Localize Assets Project", "アセットのローカライズプロジェクト", "资源本地化项目", "에셋 현지화 프로젝트")
     val locSub get() = p("Bongkar, cari gambar bertulisan, edit, konversi, bandingkan, kemas", "Unpack, find images with text, edit, convert, compare, pack", "展開、文字入り画像の検索、編集、変換、比較、パック", "解包、查找带文字的图片、编辑、转换、对比、打包", "풀기, 글자가 있는 이미지 찾기, 편집, 변환, 비교, 묶기")
     val locNewTitle get() = p("Proyek Lokalisasi Aset baru", "New Localize Assets Project", "新しいアセットのローカライズプロジェクト", "新建资源本地化项目", "새 에셋 현지화 프로젝트")

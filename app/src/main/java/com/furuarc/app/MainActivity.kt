@@ -569,7 +569,6 @@ fun App(vm: MainViewModel) {
                     onFileTools = { screen = Screen.FILETOOLS },
                     onNameOpt = { screen = Screen.NAMEOPT },
                     onTextEdit = { screen = Screen.TEXTEDIT },
-                    onImageEdit = { screen = Screen.IMAGEEDIT },
                     onMedia = { screen = Screen.MEDIA },
                     onPlayer = { screen = Screen.MPLAYER },
                     onProjects = { screen = Screen.PROJECT_MENU },
@@ -736,7 +735,7 @@ fun App(vm: MainViewModel) {
                 Screen.INSPECT_DUP -> com.furuarc.ui.tools.DupFinderScreen { screen = if (com.furuarc.core.project.Projects.active != null) Screen.PROJECT else Screen.FILECHECK }
                 Screen.INSPECT_HEX -> com.furuarc.ui.tools.HexViewerScreen { screen = Screen.FILECHECK }
                 Screen.INSPECT_FORMATTEST -> com.furuarc.ui.tools.FormatTestScreen { FormatTestJobs.clear(); screen = if (com.furuarc.core.project.Projects.active != null) Screen.PROJECT else Screen.FILECHECK }
-                Screen.PROJECT_MENU -> com.furuarc.ui.game.ProjectMenuScreen(onTranslation = { projectType = 0; screen = Screen.PROJECT_LIST }, onCompress = { projectType = 1; screen = Screen.PROJECT_LIST }, onExtract = { projectType = 2; screen = Screen.PROJECT_LIST }, onPatch = { projectType = 3; screen = Screen.PROJECT_LIST }, onAudit = { projectType = 4; screen = Screen.PROJECT_LIST }, onClean = { projectType = 5; screen = Screen.PROJECT_LIST }, onLocalize = { projectType = 6; screen = Screen.PROJECT_LIST }, onBack = { screen = Screen.SUPPORT })
+                Screen.PROJECT_MENU -> com.furuarc.ui.game.ProjectMenuScreen(onTranslation = { projectType = 0; screen = Screen.PROJECT_LIST }, onCompress = { projectType = 1; screen = Screen.PROJECT_LIST }, onExtract = { projectType = 2; screen = Screen.PROJECT_LIST }, onPatch = { projectType = 3; screen = Screen.PROJECT_LIST }, onAudit = { projectType = 4; screen = Screen.PROJECT_LIST }, onClean = { projectType = 5; screen = Screen.PROJECT_LIST }, onBack = { screen = Screen.SUPPORT })
                 Screen.PROJECT_LIST -> com.furuarc.ui.game.ProjectListScreen(
                     type = projectType,
                     onOpen = { id -> projectId = id; com.furuarc.core.project.Projects.active = null; screen = Screen.PROJECT },

@@ -152,23 +152,6 @@ Konversi dan kompres audio, gambar dan video game, satu file atau satu folder pe
 - **File Teks Berstruktur**: JSON (tampilan pohon dan teks), CSV / TSV (tabel sel), INI / CFG, XML dan Markdown (dengan pratinjau).
 - **Ganti Massal**: cari dan ganti teks di banyak file dalam satu folder, dengan penghitung kecocokan sebelum apa pun diubah.
 
-### Editor Gambar
-
-Alat Pendukung > Editor Gambar (di antara Editor File Teks dan Media Player) adalah editor berlapis untuk ponsel portrait.
-
-- **Beranda**: Proyek Baru (ukuran preset atau bebas, warna latar atau transparan), Buka Gambar, dan Proyek Terakhir dengan thumbnail (ganti nama, duplikat, hapus). Proyek tersimpan otomatis beserta lapisannya.
-- **Kanvas**: zoom dan geser dengan dua jari, latar kotak-kotak untuk transparansi, grid rule of thirds, dan garis snap. Satu jari menjalankan tool aktif.
-- **Lapisan**: lapisan gambar, lukis, teks, bentuk, dan warna dengan tampil/sembunyi, kunci, ganti nama, opasitas, mode campur, duplikat, urutan, gabung ke bawah, dan ratakan.
-- **Pilih** (pindah, skala, dan rotasi dengan titik sudut, rata), **Gambar** (kuas, pensil, marker, stabilo, kuas lembut, kuas keras, airbrush, penghapus, pipet), **Teks** (font termasuk dari file, garis tepi, bayangan, latar), **Bentuk** (persegi, persegi tumpul, elips, garis, panah, poligon), **Crop** (rasio preset), dan Lainnya: putar, balik, luruskan, skala atau ubah ukuran kanvas, latar, riwayat.
-- Urungkan dan ulangi dengan daftar riwayat (dibatasi memori). Ekspor ke PNG, JPG, atau WebP dengan kualitas, lebar hasil, dan latar transparan.
-- **Atur dan Efek**: non-destruktif per lapisan gambar atau lukis. Atur berisi kecerahan, kontras, eksposur, sorotan, bayangan, pudar, saturasi, vibrance, suhu warna, tint, hue, ketajaman, kejernihan, vinyet, level, kurva (RGB dan per kanal), HSL, dan keseimbangan warna. Efek berisi 18 filter (Dasar, Potret, Film, Artistik, Blur, Detail) dengan intensitas dan preset sendiri. Tahan Sebelum / Sesudah untuk membandingkan; Reset menghapus efek lapisan.
-- **Seleksi**: persegi, elips, lasso (baru, tambah, kurangi), balik, perluas, kecilkan, haluskan tepi, salin, potong, tempel, isi, hapus isi, dan seleksi jadi mask. Kuas hanya melukis di dalam seleksi.
-- **Aset**: stiker emoji, bingkai, pola dan tekstur, lapisan gradasi, gambar impor sendiri, dan favorit.
-- **Lapisan**: grup, mask lapisan (bisa dilukis), clipping mask, kunci transparansi, pilih banyak dengan rata, sebar, dan grup.
-- **Kuas tambahan**: kapur, arang, cat air, semprot, dan kuas retouch (blur, pixelate, dodge, burn, smudge, clone, healing, mata merah); tekanan stylus.
-- **Tambahan di Beranda**: kamera, kolase, impor / ekspor proyek (.zip). Di editor: Bagikan, dan pengaturan (grid, snap, tekanan, format ekspor bawaan, cache, lisensi).
-- Tidak termasuk: koreksi perspektif.
-
 ### Buat Proyek
 
 Alat Game > Buat Proyek (di bawah kartu Alat RPGM dan Alat VN) berisi alur kerja bertahap dari alat yang sudah ada. Pilih arsip sumber dan folder kerja sekali, lalu alat terbuka dengan pilihan itu sudah terisi. Tiap langkah membuka alat yang sesuai, tombol Kembali membawa Anda ke proyek, langkah berikutnya punya tombol "Lanjutkan", dan langkah Bongkar, Ekspor, Impor, Kemas, serta konverter ditandai Selesai otomatis jika berjalan tanpa gagal. Tambah catatan, ganti nama, duplikat, atau hapus proyek (file game tidak pernah dihapus); laporan proyek bisa disalin atau disimpan sebagai file teks.
@@ -177,7 +160,6 @@ Alat Game > Buat Proyek (di bawah kartu Alat RPGM dan Alat VN) berisi alur kerja
 - **Proyek Terjemahan**: Bongkar arsip, Ekspor teks, Terjemahkan, Impor teks, Kemas arsip, dan Uji format.
 - **Proyek Audit / Cek Game**: Bongkar arsip, Pindai aset, Cek terjemahan, Cari duplikat, dan Uji format (hanya membaca).
 - **Proyek Pembersihan**: Bongkar arsip, Cadangkan folder, Pindai aset, Cari duplikat, Rapikan nama file, Kecilkan aset, dan Kemas arsip. Kerjakan pada salinan: Pencari Duplikat menghapus file.
-- **Proyek Lokalisasi Aset**: Bongkar arsip, Lihat aset, Edit gambar di Editor Gambar, Konversi aset, Bandingkan dengan asli, dan Kemas arsip. Untuk menerjemahkan teks di dalam gambar game.
 - **Proyek Kompres Game**: Bongkar arsip, Pindai aset, Kompres audio, Kompres gambar, Kompres video, dan Kemas arsip. Aset hasil kompres bisa tidak diterima engine; simpan arsip asli dan uji hasilnya.
 - **Proyek Ekstrak Aset**: Bongkar arsip, Pindai aset, Lihat aset di Media Player, Konversi aset, Cari duplikat, dan Ganti nama massal.
 - **Proyek Buat Patch**: Bongkar arsip asli, Ubah file, Bandingkan dengan asli, Kemas file yang berubah menjadi arsip patch, dan Uji format.

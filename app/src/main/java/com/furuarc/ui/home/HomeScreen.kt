@@ -51,7 +51,6 @@ fun SupportScreen(onVnTools: () -> Unit, onRpgmTools: () -> Unit, onEditor: () -
         SupportTitle(nav.tabSupport)
         MenuCard(AppIcons.Edit, s.r.edTitle, s.r.edSub, onEditor)
         MenuCard(AppIcons.Description, tx.menuTitle, tx.menuSub, onTextEdit)
-        MenuCard(AppIcons.Brush, ie.menuTitle, ie.menuSub, onImageEdit)
         MenuCard(AppIcons.MediaPlayer, pls.menuTitle, pls.menuSub, onPlayer)
         MenuCard(AppIcons.SwapHoriz, md.menuTitle, md.menuSub, onMedia)
         MenuCard(AppIcons.Archive, ck.menuTitle, ck.menuSub, onInspect)

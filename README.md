@@ -33,7 +33,6 @@ The app is written in Kotlin with Jetpack Compose. Every tool works through Andr
   - [Translation Editor](#translation-editor)
   - [Media Asset Converter](#media-asset-converter)
   - [Text Editors](#text-editors)
-  - [Image Editor](#image-editor)
   - [Media Player](#media-player)
   - [File & Folder Inspector](#file--folder-inspector)
   - [File Toolkit and File Name Optimizer](#file-toolkit-and-file-name-optimizer)
@@ -153,23 +152,6 @@ Convert and compress game audio, images and video, one file or a whole folder.
 - **Structured Text**: JSON (tree and text views), CSV / TSV (cell table), INI / CFG, XML and Markdown (with preview).
 - **Bulk Replace**: find and replace text across many files in one folder, with a match counter before anything is changed.
 
-### Image Editor
-
-Support Tools > Image Editor (between the Text Editor and the Media Player) is a layered editor for portrait phones.
-
-- **Home**: New Project (size presets or custom, background colour or transparent), Open Image, and Recent Projects with thumbnails (rename, duplicate, delete). Projects are saved automatically with their layers.
-- **Canvas**: two-finger zoom and pan, checkerboard for transparency, rule-of-thirds grid and snap guides. One finger works the active tool.
-- **Layers**: image, drawing, text, shape and fill layers with visibility, lock, rename, opacity, blend modes, duplicate, reorder, merge down and flatten.
-- **Select** (move, scale and rotate with the corner handle, align), **Draw** (brush, pencil, marker, highlighter, soft, hard, airbrush, eraser, eyedropper), **Text** (fonts incl. from a file, outline, shadow, background), **Shapes** (rectangle, rounded, ellipse, line, arrow, polygon), **Crop** (ratio presets), and More: rotate, flip, straighten, scale or resize the canvas, background, history.
-- Undo and redo with a history list (limited by memory). Export to PNG, JPG or WebP with quality, output width and transparent background.
-- **Adjust and Effects**: non-destructive per image or drawing layer. Adjust has brightness, contrast, exposure, highlights, shadows, fade, saturation, vibrance, temperature, tint, hue, sharpness, clarity, vignette, levels, curves (RGB and per channel), HSL and colour balance. Effects has 18 filters (Basic, Portrait, Film, Artistic, Blur, Detail) with intensity and saved presets. Hold Before / After to compare; Reset clears the layer's effects.
-- **Selection**: rectangle, ellipse, lasso (new, add, subtract), invert, expand, contract, feather, copy, cut, paste, fill, clear, and selection to mask. Brushes only paint inside the selection.
-- **Assets**: emoji stickers, frames, patterns and textures, gradient layers, your own imported images and favourites.
-- **Layers**: groups, layer masks (paintable), clipping masks, alpha lock, multi-select with align, distribute and group.
-- **More brushes**: chalk, charcoal, watercolour, spray, and retouch brushes (blur, pixelate, dodge, burn, smudge, clone, healing, red-eye); stylus pressure.
-- **Home extras**: camera, collage, project import / export (.zip). In the editor: Share, and settings (grid, snap, pressure, default export format, cache, licences).
-- Not included: perspective correction.
-
 ### Create Project
 
 Game Tools > Create Project (below the RPGM Tools and VN Tools cards) holds step-by-step workflows built from the existing tools. Pick a source archive and a work folder once and the tools open with them filled in. Each step opens the matching tool, Back returns to the project, the next step has a "Continue" button, and Unpack, Export, Import, Pack and converter steps are marked Done automatically when they ran without failures. Add a note, rename, duplicate or delete a project (game files are never deleted); a project report can be copied or saved as a text file.
@@ -181,7 +163,6 @@ Game Tools > Create Project (below the RPGM Tools and VN Tools cards) holds step
 - **Make Patch Project**: Unpack the original, Edit files, Compare with the original, Pack the changed files as the patch archive and Format test.
 - **Audit / Check Game Project**: Unpack, Scan assets, Check translations, Find duplicates and Format test (read-only checks).
 - **Clean Up Project**: Unpack, Back up the folder, Scan assets, Find duplicates, Tidy file names, Shrink assets and Pack. Work on a copy: the Duplicate Finder deletes files.
-- **Localize Assets Project**: Unpack, View assets, Edit images in the Image Editor, Convert assets, Compare with the original and Pack. For translating text inside game images.
 
 ### Media Player
 
