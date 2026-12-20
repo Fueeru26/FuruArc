@@ -11,7 +11,7 @@ import com.furuarc.core.common.leU16 as u16
  *
  * Type 0: 24bpp (LZ, 3-byte literal; BGR(A) pixels -> alpha 255).
  * Type 1: 8-bit paletted (LZ; BGRA palette, 4 bytes per entry).
- * Type 2: BGRA 32bpp atlas containing several "cuts"; composited onto the full canvas (first non-empty cut, like GARbro).
+ * Type 2: BGRA 32bpp atlas containing several "cuts", each composited onto the full canvas: [decode] returns the first non-empty cut, [decodeAll] every cut.
  * Type 3 (XOR-ed JPEG) is not supported.
  */
 object G00Image {
@@ -154,7 +154,10 @@ object G00Image {
         return RgbaImage(w, h, rgba)
     }
 
-    private fun decodeV2(b: ByteArray, w: Int, h: Int): RgbaImage {
+    /** Parsed type 2 container: LZ-decoded block, cut offsets and the indices of the non-empty cuts. */
+    private class V2(val unp: ByteArray, val tx: IntArray, val ty: IntArray, val used: List<Int>)
+
+    private fun parseV2(b: ByteArray): V2 {
         val count = i32(b, 5)
         if (count <= 0 || count > 0x1000) throw IOException("Jumlah cut G00 tidak valid: $count")
         val hdrEnd = 9 + count * 24
@@ -168,15 +171,45 @@ object G00Image {
         val unp = lz(b, hdrEnd, 2, 1, false, 1, -1)
         if (unp.size < 4 + count * 8) throw IOException("Data G00 tipe 2 terpotong")
         if (i32(unp, 0) != count) throw IOException("Jumlah cut G00 tidak konsisten")
-        var sel = -1
-        var selOff = 0
-        var selLen = 0
-        for (i in 0 until count) {
-            val off = i32(unp, 4 + i * 8)
-            val len = i32(unp, 8 + i * 8)
-            if (len != 0) { sel = i; selOff = off; selLen = len; break }
-        }
-        if (sel < 0) throw IOException("G00 tipe 2 tidak berisi cut")
+        val used = ArrayList<Int>()
+        for (i in 0 until count) if (i32(unp, 8 + i * 8) != 0) used.add(i)
+        if (used.isEmpty()) throw IOException("G00 tipe 2 tidak berisi cut")
+        return V2(unp, tx, ty, used)
+    }
+
+    /**
+     * Every image of the file. Type 2 holds several "cuts", each composited on its own full canvas
+     * (each cut at its own origin, like one picture per cut; empty cuts are skipped). Types 0 and 1 hold exactly one image.
+     */
+    fun decodeAll(b: ByteArray): List<RgbaImage> {
+        if (b.size < 9) throw IOException("File G00 terlalu pendek")
+        val type = b[0].toInt() and 0xff
+        if (type != 2) return listOf(decode(b))
+        val w = u16(b, 1)
+        val h = u16(b, 3)
+        if (w == 0 || h == 0) throw IOException("Dimensi G00 tidak valid")
+        if (w > MAX_DIM || h > MAX_DIM || w.toLong() * h > MAX_PIXELS)
+            throw IOException("Dimensi G00 terlalu besar: ${w}x$h")
+        val v = parseV2(b)
+        return v.used.map { decodeCut(v, it, w, h, false) }
+    }
+
+    /** Number of images in the file (cheap: no pixels are built). Cut indices of the non-empty cuts are returned by [cutIndexes]. */
+    fun cutIndexes(b: ByteArray): List<Int> {
+        if (b.size < 9 || (b[0].toInt() and 0xff) != 2) return listOf(0)
+        return parseV2(b).used
+    }
+
+    private fun decodeV2(b: ByteArray, w: Int, h: Int): RgbaImage {
+        val v = parseV2(b)
+        return decodeCut(v, v.used[0], w, h)
+    }
+
+    /** [placed] = shift the cut by its offset in the header (one picture of the whole sheet); false = the cut at its own origin (one picture per cut). */
+    private fun decodeCut(v: V2, sel: Int, w: Int, h: Int, placed: Boolean = true): RgbaImage {
+        val unp = v.unp
+        val selOff = i32(unp, 4 + sel * 8)
+        val selLen = i32(unp, 8 + sel * 8)
         if (selOff < 0 || selLen < 116 || selOff.toLong() + selLen > unp.size) throw IOException("Cut G00 di luar data")
         val blkEnd = selOff + selLen
         val ctype = u16(unp, selOff)
@@ -186,8 +219,8 @@ object G00Image {
         var p = selOff + 4 + 0x70
         for (c in 0 until chips) {
             if (p + 92 > blkEnd) throw IOException("Header chip G00 terpotong")
-            val cx = u16(unp, p) + tx[sel]
-            val cy = u16(unp, p + 2) + ty[sel]
+            val cx = u16(unp, p) + (if (placed) v.tx[sel] else 0)
+            val cy = u16(unp, p + 2) + (if (placed) v.ty[sel] else 0)
             val cw = u16(unp, p + 6)
             val ch = u16(unp, p + 8)
             p += 92

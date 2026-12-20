@@ -14,6 +14,7 @@ All notable changes to FuruArc are listed here.
 - **Load key file** button in Unpack / Pack for SiglusEngine, CatSystem2 and NOA.
 
 ### Fixed
+- Siglus: a **G00** with several images is converted completely, into a folder named like the file (`name_0.png`, `name_1.png`, ...); a G00 with one image becomes a single file.
 - Siglus: the pack integrity check no longer reports the helper file `_FuruArc_Siglus.meta`, and scene names, font names and other identifiers are no longer exported or replaced in translations.
 - Online Translation no longer freezes with files of tens of thousands of lines.
 - XP3 archives with a per-file key now show correct images and sounds.

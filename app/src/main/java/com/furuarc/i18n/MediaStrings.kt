@@ -409,8 +409,8 @@ class MediaStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID
             "Pick .spm files. Honest warning: the documented NeXAS SPM (Karaik/NeXAS_DX) holds a sprite map (image names, hitboxes, animation), not pixel data, so it cannot be turned into PNG yet. Files are reported as failed until a sample proves otherwise.",
         )
         "siglus" -> t(
-            "Pilih file .g00 (gambar tipe 0, 1, 2) dan/atau .nwa (audio). G00 tipe 3 (JPEG ber-XOR) belum didukung.",
-            "Pick .g00 (type 0, 1, 2 images) and/or .nwa (audio) files. G00 type 3 (XOR'd JPEG) is not supported yet.",
+            "Pilih file .g00 (gambar tipe 0, 1, 2) dan/atau .nwa (audio). Satu .g00 bisa memuat banyak gambar (tipe 2): semuanya dikonversi ke folder bernama sama dengan file (isinya nama_0, nama_1, dan seterusnya sesuai nomor potongan); .g00 yang hanya berisi satu gambar menjadi satu file biasa tanpa folder. G00 tipe 3 (JPEG ber-XOR) belum didukung.",
+            "Pick .g00 (type 0, 1, 2 images) and/or .nwa (audio) files. One .g00 can hold many images (type 2): all of them are converted into a folder named like the file (containing name_0, name_1, and so on, by cut number); a .g00 with only one image becomes a single plain file without a folder. G00 type 3 (XOR'd JPEG) is not supported yet.",
         )
         else -> t(
             "Pilih file .pgd dan/atau .ycg. YCG hanya metode 1 (dua aliran zlib); metode 2 (YSSnp) belum didukung. PGD memakai dekoder keluarga Softpal; tidak ditemukan varian PGD khusus Yu-Ris di sumber referensi (ekstensi gambar Yu-Ris yang terdokumentasi adalah .ycg).",
