@@ -1,6 +1,7 @@
 package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
+import com.furuarc.core.nativecore.NativeImage
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.zip.DataFormatException
@@ -167,6 +168,8 @@ object HgImage {
         if (dUnpacked > limit || cUnpacked > limit) throw IOException("Ukuran aliran HG tidak wajar")
         val data = inflate(b, dataOff, dPacked, dUnpacked, false)
         val ctl = inflate(b, dataOff + dPacked, cPacked, cUnpacked, false)
+
+        NativeImage.hgUnpack(data, ctl, w, h, px)?.let { return Raw(it, if (it[it.size - 1].toInt() != 0) aligned else w * px) }
 
         val bits = Bits(ctl)
         var copy = bits.next() != 0

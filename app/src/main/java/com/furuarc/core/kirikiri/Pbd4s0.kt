@@ -19,6 +19,7 @@ object Pbd4s0 {
     /** The plain value stream, or null when the file is damaged or uses an unknown crypt field. */
     fun unwrap(b: ByteArray): ByteArray? {
         if (!is4s0(b)) return null
+        com.furuarc.core.nativecore.NativeKirikiri.pbdUnwrap(b)?.let { return it }
         return try {
             val seed = u32(b, 8)
             val crypt = (b[12].toInt() and 0xFF) or ((b[13].toInt() and 0xFF) shl 8)

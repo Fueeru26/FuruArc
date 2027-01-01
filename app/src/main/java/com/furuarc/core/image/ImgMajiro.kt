@@ -1,6 +1,7 @@
 package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
+import com.furuarc.core.nativecore.NativeImage
 import java.io.IOException
 import java.nio.charset.Charset
 import java.util.zip.CRC32
@@ -111,6 +112,7 @@ object MajiroImage {
 
     /** RCT decompression: BGR24 result (w*h*3). */
     private fun unpackRct(c: Cursor, w: Int, h: Int): ByteArray {
+        NativeImage.majiroUnpack(c.d, c.pos, w, h, true)?.let { return it }
         val data = ByteArray(w * h * 3)
         var remaining = data.size
         var pos = 0
@@ -153,6 +155,7 @@ object MajiroImage {
         val h = i32(b, 12)
         checkDim(w, h)
         val pal = b.copyOfRange(0x14, 0x314)
+        NativeImage.majiroUnpack(b, 0x314, w, h, false)?.let { return Rc8(w, h, pal, it) }
         val data = ByteArray(w * h)
         val c = Cursor(b, 0x314)
         var remaining = data.size

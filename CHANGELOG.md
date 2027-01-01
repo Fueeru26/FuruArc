@@ -10,7 +10,8 @@ All notable changes to FuruArc are listed here.
 - **Image Editor** (Game Tools tab): a layered image editor for portrait phones, with layers, drawing, text, shapes, crop, adjustments, effects and PNG / JPG / WebP export.
 - **Localize Assets Project** (Create Project): Unpack, View assets, Edit images, Convert assets, Compare with the original and Pack, for translating text inside game images.
 - **Rust core** (parts 1-4): the XP3 cxdec filter, the G00 LZ reader / writer and the Siglus LZSS / XOR , the Game Assets file classification and the TLG image decoder run as native Rust code (`rust/`). The Kotlin code stays as the fallback and takes over automatically if the native code is missing or fails.
-- **Rust core** (parts 5-8): Blowfish decryption / encryption, reading and writing RPG Maker MV saves and the NWA audio decoder also run as Rust code, with the same automatic Kotlin fallback.
+- **Rust core** (parts 5-8): Blowfish decryption / encryption, reading and writing RPG Maker MV saves and the NWA audio decoder also run as Rust code, as does the Siglus key recovery in Key Finder and opening encrypted PBD (TJS/4s0) files, with the same automatic Kotlin fallback.
+- **Rust core** (part 9): the CatSystem2 HG-2 / HG-3 lossless EntisGLS ERI, PNA and Majiro RCT / RC8 image decoders also run as Rust code, with the same automatic Kotlin fallback.
 - **Error log**: failures and crashes are written to `Android/media/<package>/files/furuarc-error.log`, readable with any file manager.
 
 ## 1.08

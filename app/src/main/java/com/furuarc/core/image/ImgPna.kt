@@ -1,6 +1,7 @@
 package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
+import com.furuarc.core.nativecore.NativeImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.zip.DataFormatException
@@ -177,6 +178,8 @@ private object PnaPng {
         } finally {
             inf.end()
         }
+
+        NativeImage.pngPixels(raw, w, h, depth, ctype, interlace, pal, trns)?.let { return RgbaImage(w, h, it) }
 
         val out = ByteArray(w * h * 4)
         var pos = 0

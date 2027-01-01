@@ -7,4 +7,13 @@ package com.furuarc.core.nativecore
  * The shared library is loaded by [NativeCore.available]; always go through NativeCore.on() first.
  */
 object NativeKirikiri {
+    @JvmStatic private external fun nPbdUnwrap(data: ByteArray): ByteArray?
+
+    /** Plain value stream of a TJS/4s0 file; null = run the Kotlin code. */
+    fun pbdUnwrap(data: ByteArray): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try {
+            nPbdUnwrap(data)
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("pbdUnwrap", t); null }
+    }
 }

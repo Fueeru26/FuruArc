@@ -63,6 +63,10 @@ object SiglusKeys {
         return Pair(o, n - si in 0..2)
     }
 
+    /** probe(xorDec(s, key)), through Rust when available (it does not build the output buffers). */
+    private fun probeKey(s: ByteArray, key: ByteArray): Pair<Int, Boolean> =
+        com.furuarc.core.nativecore.NativeKeys.siglusProbe(s, key, SiglusCodec.EASY) ?: probe(xorDec(s, key))
+
     private fun modeAt(blobs: List<ByteArray>, p: Int, known: Int): Int {
         val cnt = IntArray(256)
         var any = false
@@ -166,7 +170,7 @@ object SiglusKeys {
         var ok = 0
         for (s in blobs) {
             if (cancelled()) break
-            if (probe(xorDec(s, key)).second) ok++
+            if (probeKey(s, key).second) ok++
         }
         return ok
     }
@@ -205,7 +209,9 @@ object SiglusKeys {
             key[11] = modeAt(blobs, 11, h[0])
             key[12] = modeAt(blobs, 12, h[1])
             val st = small.map { St() }
-            if (!search(small, key, st, Budget(0, 150000, cancelled))) continue
+            val found = com.furuarc.core.nativecore.NativeKeys.siglusSearch(small, key, SiglusCodec.EASY, 150000)
+                ?: search(small, key, st, Budget(0, 150000, cancelled))
+            if (!found) continue
             // key bytes 4..6 (original size) normally get fixed while parsing; if not, derive them from the output size
             for (j in 4..6) if (key[j] < 0) {
                 val t = St()
@@ -241,7 +247,7 @@ object SiglusKeys {
         val small = blobs.sortedBy { it.size }.take(8)
         fun score(): Long {
             var sc = 0L
-            for (s in small) { val r = probe(xorDec(s, key)); sc += (if (r.second) 100000L else 0L) + r.first }
+            for (s in small) { val r = probeKey(s, key); sc += (if (r.second) 100000L else 0L) + r.first }
             return sc
         }
         var best = score()
@@ -268,7 +274,7 @@ object SiglusKeys {
                 if (cancelled()) return null
                 for (b in 0..255) {
                     key[13] = a.toByte(); key[14] = b.toByte()
-                    val r = probe(xorDec(one, key))
+                    val r = probeKey(one, key)
                     val s = (if (r.second) 1_000_000 else 0) + r.first
                     if (s > bestOne) { bestOne = s; b13 = a.toByte(); b14 = b.toByte() }
                 }
@@ -276,7 +282,7 @@ object SiglusKeys {
             key[13] = b13; key[14] = b14
         }
         var ok = 0
-        for (s in blobs) if (probe(xorDec(s, key)).second) ok++
+        for (s in blobs) if (probeKey(s, key).second) ok++
         return Result(key, ok, blobs.size)
     }
 }

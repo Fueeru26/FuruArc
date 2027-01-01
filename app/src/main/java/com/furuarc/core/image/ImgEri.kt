@@ -1,6 +1,7 @@
 package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
+import com.furuarc.core.nativecore.NativeImage
 import java.io.IOException
 
 /**
@@ -230,11 +231,13 @@ object EriImage {
             pos += len.toInt()
         }
 
-        val ctx = Ctx(b, pos, b.size, info.architecture)
         val bytesPerLineAbs = ((w.toLong() * bpp / 8 + 3) and 3L.inv())
         if (bytesPerLineAbs * h > 0x7fffffffL) throw IOException("Gambar ERI terlalu besar")
-        val out = ByteArray((bytesPerLineAbs * h).toInt())
         val lineBytes = bytesPerLineAbs.toInt()
+        NativeImage.eriDecode(b, pos, info.architecture, w, h, bpp, channels, info.formatType, info.blockingDegree, info.verticalFlip, lineBytes * h)
+            ?.let { return toRgba(info, it, lineBytes, palette) }
+        val ctx = Ctx(b, pos, b.size, info.architecture)
+        val out = ByteArray((bytesPerLineAbs * h).toInt())
         val dstLineBytes = if (info.verticalFlip) lineBytes else -lineBytes
         val dstStart = if (info.verticalFlip) 0 else (h - 1) * lineBytes
         decodeLossless(ctx, info, channels, out, dstStart, dstLineBytes)
