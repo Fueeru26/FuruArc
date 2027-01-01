@@ -151,10 +151,14 @@ class MediaStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID
 
     // ---- Video ----
     val vidFormat get() = t("Format Output", "Output format")
-    val vidFormats get() = listOf("MP4 (H.264)", "MP4 (H.265/HEVC)", "WebM (VP9)")
+    val vidFormats get() = listOf("MP4 (H.264)", "MP4 (H.265/HEVC)", "WebM (VP9)", "WMV (WMV2)")
     val vidFormatHint get() = t(
         "Encoder dipakai dari perangkat. H.265 dan VP9 tidak ada di semua perangkat; kalau tidak ada, file ditandai gagal. WebM butuh Android 10+ agar audionya ikut (Opus).",
         "Encoders come from the device. H.265 and VP9 are not on every device; if missing, the file is marked as failed. WebM needs Android 10+ to keep its audio (Opus).",
+    )
+    val vidWmvHint get() = t(
+        "WMV ditulis oleh FFmpeg kecil yang ada di dalam aplikasi (video WMV2, audio WMA, .wmv): bisa diputar di Windows dan di game yang memakai codec Windows, tetapi ini codec WMV8 yang lama sehingga file lebih besar daripada MP4 untuk kualitas yang sama. File WMV dan ASF hanya bisa dibaca sebagai sumber bila hasilnya juga WMV. Ini hanya ada di build yang menyertakan FFmpeg.",
+        "WMV is written by a small FFmpeg built into the app (WMV2 video, WMA audio, .wmv): it plays in Windows and in games that use the Windows codecs, but it is the older WMV8 codec, so files are bigger than MP4 for the same quality. WMV and ASF files can only be read here as a source when the output is WMV too. This is available only in builds that include FFmpeg.",
     )
     val vidRes get() = t("Resolusi (sisi terpendek)", "Resolution (shorter side)")
     val vidResKeep get() = t("Asli", "Original")
@@ -321,8 +325,8 @@ class MediaStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID
     }
     fun spRevHint(id: String): String = when (id) {
         "g00" -> t(
-            "Gambar PNG, JPG, WebP atau BMP menjadi .g00. Gambar tanpa transparansi menjadi G00 tipe 0 (24-bit); gambar dengan transparansi menjadi tipe 2 (32-bit, satu potongan). Dengan Kompresi \"Kecil\" data dikompres LZ (biasanya jauh lebih kecil); dengan \"Tanpa\" data disimpan apa adanya, lebih cepat tetapi lebih besar. Hasil sudah diuji bolak-balik dengan pembaca G00 di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
-            "A PNG, JPG, WebP or BMP image becomes a .g00. An image without transparency becomes G00 type 0 (24-bit); an image with transparency becomes type 2 (32-bit, one cut). With Compression set to Smaller the data is LZ-compressed (usually much smaller); with None it is stored as it is, which is faster but larger. The result was tested both ways with this app's G00 reader, but not with a real game, so try it on a copy first.",
+            "Gambar PNG, JPG, WebP atau BMP menjadi .g00. Gambar tanpa transparansi menjadi G00 tipe 0 (24-bit); gambar dengan transparansi menjadi tipe 2 (32-bit, satu potongan). Dengan Kompresi \"Kecil\" data dikompres LZ (biasanya jauh lebih kecil); dengan \"Tanpa\" data disimpan apa adanya, lebih cepat tetapi lebih besar. Untuk mengembalikan gambar terjemahan ke G00 seperti aslinya, pilih file .g00 asli bersama gambarnya (nama sama, mis. EN04.g00 dan EN04.png): susunan, jumlah potongan, dan posisinya diambil dari file asli, hanya pikselnya yang diganti, dan hasilnya selalu dikompres. G00 dengan banyak potongan: pilih folder hasil konversi G00 (folder nama berisi nama_0.png, nama_1.png, ...) bersama nama.g00 aslinya; semua potongan digabung menjadi satu nama.g00 yang diletakkan di samping folder tersebut. Potongan yang tidak ada gambarnya memakai data asli. File .g00 asli hanya dipakai sebagai acuan dan tidak diubah. Hasil sudah diuji bolak-balik dengan pembaca G00 di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
+            "A PNG, JPG, WebP or BMP image becomes a .g00. An image without transparency becomes G00 type 0 (24-bit); an image with transparency becomes type 2 (32-bit, one cut). With Compression set to Smaller the data is LZ-compressed (usually much smaller); with None it is stored as it is, which is faster but larger. To put translated pictures back into a G00 like the original, pick the original .g00 together with the pictures (same name, e.g. EN04.g00 and EN04.png): the layout, number of cuts and their positions come from the original file and only the pixels change; the result is always compressed. For a G00 with several cuts, pick the folder made by the G00 converter (a folder name holding name_0.png, name_1.png, ...) together with the original name.g00: all cuts are put back into one name.g00 written next to the folder. A cut without a picture keeps its original data. The original .g00 is only a template and is not changed. The result was tested both ways with this app's G00 reader, but not with a real game, so try it on a copy first.",
         )
         "nwa" -> t(
             "Audio (WAV, OGG, MP3, M4A, FLAC, ...) menjadi .nwa berisi PCM 16-bit tanpa kompresi (mode -1), mono atau stereo, sehingga file lebih besar dari NWA asli. Menurunkan sample rate atau memilih mono membuatnya lebih kecil. Hasil sudah diuji bolak-balik dengan pembaca NWA di aplikasi ini, tetapi belum dengan game aslinya, jadi coba dulu pada salinan.",
@@ -409,8 +413,8 @@ class MediaStr(private val id: Boolean, private val lang: Lang = if (id) Lang.ID
             "Pick .spm files. Honest warning: the documented NeXAS SPM (Karaik/NeXAS_DX) holds a sprite map (image names, hitboxes, animation), not pixel data, so it cannot be turned into PNG yet. Files are reported as failed until a sample proves otherwise.",
         )
         "siglus" -> t(
-            "Pilih file .g00 (gambar tipe 0, 1, 2) dan/atau .nwa (audio). G00 tipe 3 (JPEG ber-XOR) belum didukung.",
-            "Pick .g00 (type 0, 1, 2 images) and/or .nwa (audio) files. G00 type 3 (XOR'd JPEG) is not supported yet.",
+            "Pilih file .g00 (gambar tipe 0, 1, 2) dan/atau .nwa (audio). Satu .g00 bisa memuat banyak gambar (tipe 2): semuanya dikonversi ke folder bernama sama dengan file (isinya nama_0, nama_1, dan seterusnya sesuai nomor potongan); .g00 yang hanya berisi satu gambar menjadi satu file biasa tanpa folder. G00 tipe 3 (JPEG ber-XOR) belum didukung.",
+            "Pick .g00 (type 0, 1, 2 images) and/or .nwa (audio) files. One .g00 can hold many images (type 2): all of them are converted into a folder named like the file (containing name_0, name_1, and so on, by cut number); a .g00 with only one image becomes a single plain file without a folder. G00 type 3 (XOR'd JPEG) is not supported yet.",
         )
         else -> t(
             "Pilih file .pgd dan/atau .ycg. YCG hanya metode 1 (dua aliran zlib); metode 2 (YSSnp) belum didukung. PGD memakai dekoder keluarga Softpal; tidak ditemukan varian PGD khusus Yu-Ris di sumber referensi (ekstensi gambar Yu-Ris yang terdokumentasi adalah .ycg).",

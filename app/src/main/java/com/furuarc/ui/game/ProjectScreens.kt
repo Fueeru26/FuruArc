@@ -50,7 +50,7 @@ import com.furuarc.ui.components.Rounded
 
 /** Create Project menu: two columns of square tiles, one per kind of project (no description). */
 @Composable
-fun ProjectMenuScreen(onTranslation: () -> Unit, onCompress: () -> Unit, onExtract: () -> Unit, onPatch: () -> Unit, onAudit: () -> Unit, onClean: () -> Unit, onBack: () -> Unit) {
+fun ProjectMenuScreen(onTranslation: () -> Unit, onCompress: () -> Unit, onExtract: () -> Unit, onPatch: () -> Unit, onAudit: () -> Unit, onClean: () -> Unit, onLocalize: () -> Unit, onBack: () -> Unit) {
     val j = projectStr(LocalLang.current)
     val tiles = listOf<Triple<androidx.compose.ui.graphics.vector.ImageVector, String, () -> Unit>>(
         Triple(AppIcons.Translate, j.trTitle, onTranslation),
@@ -59,6 +59,7 @@ fun ProjectMenuScreen(onTranslation: () -> Unit, onCompress: () -> Unit, onExtra
         Triple(AppIcons.Edit, j.patTitle, onPatch),
         Triple(AppIcons.Checklist, j.audTitle, onAudit),
         Triple(AppIcons.Trash, j.clnTitle, onClean),
+        Triple(AppIcons.Brush, j.locTitle, onLocalize),
     )
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {
         ScreenHeader(j.menuTitle, onBack)
@@ -84,7 +85,7 @@ fun ProjectListScreen(type: Int, onOpen: (String) -> Unit, onBack: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var newMech by remember { mutableStateOf(Projects.MECH_VN) }
     val shown = Projects.list.filter { it.type == type }
-    val typeIcon = when (type) { Projects.TYPE_COMPRESS -> AppIcons.Folder; Projects.TYPE_EXTRACT -> AppIcons.Image; Projects.TYPE_PATCH -> AppIcons.Edit; Projects.TYPE_AUDIT -> AppIcons.Checklist; Projects.TYPE_CLEAN -> AppIcons.Trash; else -> AppIcons.Translate }
+    val typeIcon = when (type) { Projects.TYPE_COMPRESS -> AppIcons.Folder; Projects.TYPE_EXTRACT -> AppIcons.Image; Projects.TYPE_PATCH -> AppIcons.Edit; Projects.TYPE_AUDIT -> AppIcons.Checklist; Projects.TYPE_CLEAN -> AppIcons.Trash; Projects.TYPE_LOCALIZE -> AppIcons.Brush; else -> AppIcons.Translate }
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp)) {
         ScreenHeader(j.typeTitle(type), onBack, fixed = true, trailing = {
             IconButton(onClick = { showHelp = true }) { Icon(AppIcons.HelpOutline, j.helpBtn, tint = p.text) }

@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as 1.07 (or 1.07-beta for a pre-release) to build a signed APK
+# Push a tag such as 1.09 (or 1.09-beta for a pre-release) to build a signed APK
 # and publish it as a GitHub release. The in-app updater downloads the first .apk
 # asset of the latest release, so this workflow attaches exactly one APK.
 #
@@ -13,13 +13,13 @@ name: Release
 on:
   push:
     tags: [ '[0-9]*' ]
-  # manual run: fill in the "tag" input (for example 1.07). It can be run from the main branch.
+  # manual run: fill in the "tag" input (for example 1.09). It can be run from the main branch.
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, for example 1.07 (created automatically if it does not exist)'
+        description: 'Release tag, for example 1.09 (created automatically if it does not exist)'
         required: true
-        default: '1.07'
+        default: '1.09'
 
 permissions:
   contents: write
@@ -74,6 +74,22 @@ jobs:
           fi
           echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      # FFmpeg for the WMV output of the video converter: two small programs (arm64-v8a, armeabi-v7a) packed as jniLibs/<abi>/libffmpeg.so.
+      # The build takes a few minutes, so the result is cached until tools/ffmpeg/build-ffmpeg.sh changes.
+      - name: Cache FFmpeg
+        id: ffcache
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs/*/libffmpeg.so
+          key: ffmpeg-${{ hashFiles('tools/ffmpeg/build-ffmpeg.sh') }}
+      - name: Build FFmpeg
+        if: steps.ffcache.outputs.cache-hit != 'true'
+        run: bash tools/ffmpeg/build-ffmpeg.sh
+
+      # Rust core (rust/furuarc_core): the CPU-heavy parts, packed as jniLibs/<abi>/libfuruarc_core.so. Takes well under a minute.
+      - name: Build Rust core
+        run: bash tools/rust/build-rust.sh
 
       - name: Build the signed release APK
         env:

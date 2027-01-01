@@ -201,6 +201,7 @@ object ScriptText {
         if (kind == ScriptKind.CSX) return EntisCsx.extract(fileKey, bytes)
         if (kind == ScriptKind.NEXAS) return NexasScript.extract(fileKey, bytes, charsetOf(enc) ?: SJIS)
         if (kind == ScriptKind.YSTB) return YuRisScript.extract(fileKey, bytes, charsetOf(enc) ?: SJIS)
+        if (full && (kind == ScriptKind.KAG || kind == ScriptKind.TYRANO)) return extractKagNamed(kind, fileKey, decode(kind, bytes, enc).text)
         return extract(kind, fileKey, decode(kind, bytes, enc).text)
     }
 
@@ -267,6 +268,42 @@ object ScriptText {
         val r = ArrayList<TextUnit>()
         for ((i, hs) in hits.withIndex()) {
             for ((k, h) in hs.withIndex()) r.add(TextUnit(fileKey, key(i, if (hs.size > 1) k + 1 else 0, h.text), h.text))
+        }
+        return r
+    }
+
+    private val KAG_NAME_TAG = Regex("(\\[|^\\s*@)name\\s+text\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s\\]]+))\\]?", RegexOption.IGNORE_CASE)
+
+    /**
+     * VNTP export of a KAG / Tyrano script: the same texts as [extract], but each message carries the speaker set by the
+     * last `[name text="..."]` tag (KAG) or `#name` line (Tyrano) before it. The name applies to the next message only.
+     */
+    private fun extractKagNamed(kind: ScriptKind, fileKey: String, text: String): List<TextUnit> {
+        val lines = splitLines(text).map { it.first }
+        val hits = scan(kind, lines)
+        val r = ArrayList<TextUnit>()
+        var speaker: String? = null
+        for ((i, line) in lines.withIndex()) {
+            val t = line.trim()
+            if (t.startsWith(";")) continue
+            if (kind == ScriptKind.TYRANO && t.startsWith("#")) {
+                speaker = t.substring(1).substringBefore(':').trim().ifEmpty { null }
+                continue
+            }
+            var named = false
+            KAG_NAME_TAG.find(t)?.let { m ->
+                val v = (m.groups[3] ?: m.groups[4] ?: m.groups[5])?.value?.trim().orEmpty()
+                speaker = v.ifEmpty { null }
+                named = true
+            }
+            val hs = hits.getOrNull(i) ?: emptyList()
+            for ((k, h) in hs.withIndex()) {
+                val msg = if (named) h.text.replace(KAG_NAME_TAG, "").trim() else h.text
+                if (msg.isEmpty()) continue
+                val whole = kind == ScriptKind.KAG || h.whole
+                r.add(TextUnit(fileKey, key(i, if (hs.size > 1) k + 1 else 0, h.text), msg, if (whole) speaker else null))
+                if (whole) speaker = null
+            }
         }
         return r
     }

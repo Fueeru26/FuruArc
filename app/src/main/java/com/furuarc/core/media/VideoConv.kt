@@ -37,7 +37,7 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
 /**
- * [format]: 0 MP4 (H.264), 1 MP4 (H.265), 2 WebM (VP9). [shortSide]: shortest side limit in px (0 = original).
+ * [format]: 0 MP4 (H.264), 1 MP4 (H.265), 2 WebM (VP9), 3 WMV (FFmpeg, see FfmpegWmv). [shortSide]: shortest side limit in px (0 = original).
  * [kbps]: video bitrate (0 = auto). [fps]: frame rate cap (0 = original, only lowers). [keepAudio]: include audio.
  */
 class VideoOpts(val format: Int, val shortSide: Int, val kbps: Int, val fps: Int, val keepAudio: Boolean, val targetBytes: Long = 0L, val qualityPct: Int = 100)
@@ -175,14 +175,15 @@ private class GlPipe(private val outSurface: Surface, private val w: Int, privat
 }
 
 object VideoConv {
-    val EXTS = setOf("mp4", "mkv", "webm", "3gp", "mov", "m4v", "ts", "avi", "flv", "ogv")
+    val EXTS = setOf("mp4", "mkv", "webm", "3gp", "mov", "m4v", "ts", "avi", "flv", "ogv", "wmv", "asf")
 
-    fun outExt(format: Int): String = if (format == 2) "webm" else "mp4"
+    fun outExt(format: Int): String = when (format) { 2 -> "webm"; 3 -> "wmv"; else -> "mp4" }
 
     private fun containerOf(format: Int): Int =
         if (format == 2) MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM else MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
 
     fun convert(ctl: MediaCtl, src: Uri, o: VideoOpts, sink: () -> OutputStream?): Int {
+        if (o.format == 3) return FfmpegWmv.convert(ctl, src, o, sink)
         val vTmp = File.createTempFile("vid", ".tmp", ctl.tmpDir)
         val aTmp = File.createTempFile("aud", ".tmp", ctl.tmpDir)
         val fTmp = File.createTempFile("fin", ".tmp", ctl.tmpDir)

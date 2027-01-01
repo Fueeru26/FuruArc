@@ -46,6 +46,8 @@ class MediaTask(
     val outName: (String) -> String,
     /** if present, used instead of [outName] (output name that depends on file contents, e.g. XPCM -> OGG or WAV). */
     val outNameItem: ((MediaItem) -> String)? = null,
+    /** true = write the result one folder above the source file's folder (e.g. a folder of pictures that becomes one file next to that folder). */
+    val upOne: ((MediaItem) -> Boolean)? = null,
     val run: (MediaCtl, MediaItem, () -> OutputStream?) -> Int,
 )
 
@@ -60,6 +62,8 @@ data class MediaResult(
     val status: Int,
     /** false if the result overwrites the original file without a backup (cancelling means deleting the only copy). */
     val canUndo: Boolean = true,
+    /** Further files of a result that is a folder ([outUri] is the first one); cancelling deletes them all. */
+    val extraUris: List<Uri> = emptyList(),
 )
 
 /** Summary per source extension. */
@@ -231,11 +235,23 @@ object MediaJobs {
                             var written = 0L
                             var outUri: Uri? = null
                             var backupUri: Uri? = null
-                            val relOut = if (stripRoot) item.rel.substringAfter('/', "") else item.rel
+                            val relOut0 = if (stripRoot) item.rel.substringAfter('/', "") else item.rel
+                            val relOut = if (task.upOne?.invoke(item) == true) relOut0.substringBeforeLast('/', "") else relOut0
                             val outName = task.outNameItem?.invoke(item) ?: task.outName(item.name)
                             val outRel = (if (relOut.isEmpty()) "" else "$relOut/") + outName
                             val sameName = outName == item.name
                             val pol = if (inPlace) (if (sameName) ConflictPolicy.OVERWRITE else ConflictPolicy.RENAME) else policy
+                            val folderUris = ArrayList<Uri>()
+                            val folderBytes = ArrayList<Long>()
+                            ctl.folderSink = { fname ->
+                                val of = tw.open(outRel + "/" + fname, pol)
+                                if (of == null) {
+                                    null
+                                } else {
+                                    val k = synchronized(folderUris) { folderUris.add(of.uri); folderBytes.add(0L); folderUris.size - 1 }
+                                    CountingOut(of.stream) { n -> synchronized(folderUris) { folderBytes[k] = n } }
+                                }
+                            }
                             val sink: () -> OutputStream? = {
                                 if (inPlace && sameName && backup) {
                                     // back up the original file before overwriting; backup failure = this file is left unchanged
@@ -281,6 +297,7 @@ object MediaJobs {
                                         failed++
                                         errors.add(err)
                                     } else {
+                                        if (folderUris.isNotEmpty()) written += synchronized(folderUris) { folderBytes.sum() }
                                         val wrote = res == MEDIA_OK || res == MEDIA_SAME
                                         when (res) {
                                             MEDIA_SKIP -> skipped++
@@ -289,7 +306,8 @@ object MediaJobs {
                                             else -> ok++
                                         }
                                         if (wrote) {
-                                            results.add(MediaResult(item.name, outName, item.size, written, outUri, backupUri, 0, !(inPlace && sameName && !backup)))
+                                            val fu = synchronized(folderUris) { folderUris.toList() }
+                                            results.add(MediaResult(item.name, outName, item.size, written, outUri ?: fu.firstOrNull(), backupUri, 0, !(inPlace && sameName && !backup), if (fu.size > 1) fu.drop(1) else emptyList()))
                                             val ext = item.name.substringAfterLast('.', "").lowercase()
                                             val a = exts.getOrPut(ext) { LongArray(3) }
                                             a[0]++
@@ -339,6 +357,7 @@ object MediaJobs {
             var st = 1
             try {
                 val ou = cur.outUri ?: throw IOException("-")
+                for (x in cur.extraUris) try { DocumentsContract.deleteDocument(cr, x) } catch (e: Exception) { }
                 val bu = cur.backupUri
                 if (bu != null) {
                     (cr.openInputStream(bu) ?: throw IOException("-")).use { ins ->

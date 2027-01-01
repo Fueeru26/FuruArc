@@ -24,20 +24,23 @@ import com.furuarc.ui.components.Text
 import com.furuarc.ui.theme.cardClickable
 import com.furuarc.ui.theme.LocalPalette
 
-/** Square tile of the Create Project menu: a big gradient icon with the title under it, no description. */
+/** Tile of the Create Project menu: a small gradient icon with the title under it, on a card with the blossom flowers. */
 @Composable
 fun ProjectMenuTile(icon: ImageVector, title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
-    AppCard(modifier) {
-        Column(
-            Modifier.fillMaxWidth().cardClickable(onClick).padding(horizontal = 8.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(p.brush), contentAlignment = Alignment.Center) {
-                Icon(imageVector = icon, contentDescription = null, tint = p.onGrad, modifier = Modifier.size(40.dp))
+    // the flowers are the app's own blossom decoration (same art as the background and the other cards), small here
+    AppCard(modifier, deco = true, decoScale = 0.6f) {
+        Box(Modifier.fillMaxWidth().cardClickable(onClick)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(p.brush), contentAlignment = Alignment.Center) {
+                    Icon(imageVector = icon, contentDescription = null, tint = p.onGrad, modifier = Modifier.size(28.dp))
+                }
+                Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = TextAlign.Center, modifier = Modifier.height(40.dp))
             }
-            Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = p.text, textAlign = TextAlign.Center, modifier = Modifier.height(40.dp))
         }
     }
 }

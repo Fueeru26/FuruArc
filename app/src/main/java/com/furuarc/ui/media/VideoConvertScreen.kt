@@ -81,6 +81,7 @@ fun VideoConvertScreen(onBack: () -> Unit) {
         litem { AppDropdown(m.vidFormat, fmtSel.toString(), formatOptions(m, m.vidFormats)) { fmtSel = it.toInt() } }
         if (formatBad) litem { RedText(m.formatNA) }
         item { DetailHint(m.vidFormatHint) }
+        item { DetailHint(m.vidWmvHint) }
         compressBlock(m, m.vidCompress, m.vidCompressHint, cMode, { cMode = it }, cPct, { cPct = it }, cKb, { cKb = it }, cUnit, { cUnit = it }, src, isFolder, onlyOver, { onlyOver = it }, thr, { thr = it })
         section(sec, "video", m.secVideo) {
             pitem {

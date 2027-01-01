@@ -376,6 +376,7 @@ fun MixedConvertScreen(onBack: () -> Unit) {
             litem { AppDropdown(m.vidFormat, vFmt.toString(), formatOptions(m, m.vidFormats)) { vFmt = it.toInt() } }
             if (vBad) litem { RedText(m.formatNA) }
             item { DetailHint(m.vidFormatHint) }
+        item { DetailHint(m.vidWmvHint) }
             compressBlock(m, m.vidCompress, m.vidCompressHint, vMode, { vMode = it }, vPct, { vPct = it }, vKb, { vKb = it }, vUnit, { vUnit = it }, lv, true, vOnly, { vOnly = it }, vThr, { vThr = it })
             section(sec, "mixVadv", m.secPolish) {
                 pitem {

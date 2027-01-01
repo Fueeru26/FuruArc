@@ -19,6 +19,7 @@ import com.furuarc.core.media.SpEngine
 import com.furuarc.core.media.SpecialEnc
 import com.furuarc.core.media.SpecialRev
 import com.furuarc.i18n.mediaStr
+import com.furuarc.jobs.MediaItem
 import com.furuarc.jobs.MediaTask
 import com.furuarc.ui.components.DetailHint
 import com.furuarc.ui.components.ScreenHeader
@@ -49,17 +50,21 @@ internal fun SpecialToScreen(eng: SpEngine, onBack: () -> Unit) {
     var rateSel by remember { mutableStateOf(0) }
     var monoSel by remember { mutableStateOf(0) }
     val rates = intArrayOf(0, 44100, 22050)
+    var picked by remember { mutableStateOf(emptyList<MediaItem>()) }
 
     // a new scaffold per output format: the accepted input files differ
     key(eng.id, t.id) {
         MediaScaffold(
-            kind = KIND_TO_SPECIAL, title = eng.name, onBack = onBack, fixedExts = SpecialRev.inputExts(t.input), defaultTextExts = "",
+            kind = KIND_TO_SPECIAL, title = eng.name, onBack = onBack, fixedExts = SpecialRev.inputExts(t), defaultTextExts = "",
+            onItems = { picked = it },
             optionsValid = true,
             makeTask = {
-                val opts = SpecialRev.Opts(comp, rates[rateSel.coerceIn(0, rates.size - 1)], if (monoSel == 1) 1 else 0)
+                val opts = SpecialRev.Opts(comp, rates[rateSel.coerceIn(0, rates.size - 1)], if (monoSel == 1) 1 else 0, if (t.id == "g00") SpecialRev.G00Set(picked) else null)
                 MediaTask(
                     outName = { n -> SpecialRev.outName(n, t) },
+                    outNameItem = { item -> SpecialRev.outName(item, t, opts) },
                     run = { ctl, item, sink -> SpecialRev.convert(ctl, item, t, opts, sink) },
+                    upOne = { item -> SpecialRev.upOne(item, t, opts) },
                 )
             },
         ) { _ ->

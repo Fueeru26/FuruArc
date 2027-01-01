@@ -57,7 +57,9 @@ object SpecialEnc {
     ) {
         val body: ByteArray
         if (sym != null) {
-            body = SpecialLz.g00(sym, units, minCount, minLen, unit)
+            // Rust twin of SpecialLz.g00 (same output), for the two symbol sizes used here
+            val nat = if ((unitSize == 1 || unitSize == 3) && sym.size == units) com.furuarc.core.nativecore.NativeCore.g00Pack(sym, unitSize, minCount, minLen) else null
+            body = nat ?: SpecialLz.g00(sym, units, minCount, minLen, unit)
         } else {
             val b = ByteArrayOutputStream(units * unitSize + units / 8 + 2)
             var i = 0
@@ -72,6 +74,24 @@ object SpecialEnc {
         w32(o, body.size + 8)
         w32(o, orgSize)
         o.write(body)
+    }
+
+    /** [packed size][original size] + LZ body for plain bytes (the container of a type 2 file); [compress] false = literals only. */
+    internal fun g00Bytes(data: ByteArray, compress: Boolean): ByteArray {
+        val o = ByteArrayOutputStream(data.size + 16)
+        val sym = if (compress) IntArray(data.size) { data[it].toInt() and 0xFF } else null
+        g00Lz(o, data.size, 1, data.size, sym, 2, 3) { b, i -> b.write(data[i].toInt()) }
+        return o.toByteArray()
+    }
+
+    /** Type 0 file body after the 5-byte header: pixels as 3-byte symbols, original size [orgSize] (w*h*3 or w*h*4, as the template had). */
+    internal fun g00Pixels(img: RgbaImage, compress: Boolean, orgSize: Int): ByteArray {
+        val n = img.width * img.height
+        val px = img.rgba
+        val o = ByteArrayOutputStream(n * 3 + 16)
+        val sym = if (compress) IntArray(n) { i -> ((px[i * 4 + 2].toInt() and 0xFF) shl 16) or ((px[i * 4 + 1].toInt() and 0xFF) shl 8) or (px[i * 4].toInt() and 0xFF) } else null
+        g00Lz(o, n, 3, orgSize, sym, 1, 1) { b, i -> b.write(px[i * 4 + 2].toInt()); b.write(px[i * 4 + 1].toInt()); b.write(px[i * 4].toInt()) }
+        return o.toByteArray()
     }
 
     /** G00 type 0 (24-bit BGR, no alpha) or, when any pixel is not opaque, type 2 (BGRA, one cut with one chip). */
@@ -97,7 +117,7 @@ object SpecialEnc {
         val block = ByteArrayOutputStream(n * 4 + 256)
         w16(block, 1); w16(block, 1)               // cut type 1, one chip
         block.write(ByteArray(0x70))
-        w16(block, 0); w16(block, 0); w16(block, 0) // chip x, y, (unused)
+        w16(block, 0); w16(block, 0); w16(block, 1) // chip x, y, flag 1 = has alpha
         w16(block, w); w16(block, h)               // chip width, height
         block.write(ByteArray(92 - 10))
         for (i in 0 until n) {

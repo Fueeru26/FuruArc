@@ -64,7 +64,7 @@ fun PackScreen(vm: MainViewModel, engine: VnEngine?, onBack: () -> Unit) {
     val specs = fmt?.packOptions ?: emptyList()
     val optVals = remember(eng?.id) {
         mutableStateMapOf<String, String>().apply {
-            specs.forEach { sp -> put(sp.key, vm.pref("opt_${eng?.id}_${sp.key}", sp.default)) }
+            specs.forEach { sp -> put(sp.key, if (sp.kind == OptKind.FILE) sp.default else vm.pref("opt_${eng?.id}_${sp.key}", sp.default)) }
         }
     }
     val formatSpec = remember(settings.lang) {
@@ -164,7 +164,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                     enabled = eng != null && fmt != null && vm.canPack() && fileName.isNotBlank(),
                     onClick = {
                         if (eng == null || fmt == null) return@PrimaryButton
-                        specs.forEach { sp -> vm.setPref("opt_${eng.id}_${sp.key}", optVals[sp.key] ?: sp.default) }
+                        specs.filter { it.kind != OptKind.FILE }.forEach { sp -> vm.setPref("opt_${eng.id}_${sp.key}", optVals[sp.key] ?: sp.default) }
                         // make sure the extension matches the engine
                         val finalName = fileName.trim() + "." + (fmt.packExtension(optVals.toMap()) ?: eng.ext)
                         vm.pack(fmt.id, finalName, optVals.toMap())

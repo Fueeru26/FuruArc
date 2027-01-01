@@ -13,6 +13,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.furuarc.app.MainViewModel
 import com.furuarc.core.common.FormatRegistry
+import com.furuarc.core.common.OptKind
 import com.furuarc.i18n.r
 import com.furuarc.ui.common.copyToClipboard
 import com.furuarc.ui.common.openFolder
@@ -57,7 +58,8 @@ fun UnpackScreen(vm: MainViewModel, engine: VnEngine?, onSelect: () -> Unit, onB
     val uspecs = remember(optId) { optFormat?.let { FormatRegistry.byId(it).unpackOptions } ?: emptyList() }
     val uVals = remember(optId) {
         mutableStateMapOf<String, String>().apply {
-            uspecs.forEach { sp -> put(sp.key, vm.pref("uopt_${optId}_${sp.key}", sp.default)) }
+            // picked files (e.g. xp3filter.tjs) are never remembered: each visit starts empty
+            uspecs.forEach { sp -> put(sp.key, if (sp.kind == OptKind.FILE) sp.default else vm.pref("uopt_${optId}_${sp.key}", sp.default)) }
         }
     }
     LaunchedEffect(uVals.toMap()) { vm.setUnpackExtra(uVals.toMap()) }
@@ -180,7 +182,7 @@ LazyColumn(state = rememberLazyListState(), modifier = Modifier.weight(1f).fillM
                     }
                     OptionColumn(uspecs, uVals, settings.lang, !st.running) { k, v ->
                         uVals[k] = v
-                        vm.setPref("uopt_${optId}_$k", v)
+                        if (uspecs.firstOrNull { it.key == k }?.kind != OptKind.FILE) vm.setPref("uopt_${optId}_$k", v)
                     }
                     if (showKey) {
                         AppTextField(

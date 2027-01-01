@@ -80,6 +80,7 @@ object SpecialConv {
         val e = ext(item.name)
         if (e == "ovk") return base(item.name) + ".zip"
         if ((e == "hg2" || e == "hg3" || e == "pna") && o.allFrames) return base(item.name) + ".zip"
+        if (e == "g00" && g00Multi(ctx, item)) return base(item.name) // several images: a folder of that name
         if (e in IMG) return base(item.name) + imgExt(ctx, item, o)
         if (e in AUD_PCM) return base(item.name) + if (o.audio == 2) ".ogg" else ".wav"
         if (e == "pcm" && !o.audioWav) {
@@ -243,6 +244,24 @@ object SpecialConv {
         return MEDIA_OK
     }
 
+    /** Several images in one G00: every image goes into a folder named like the file, as `name_<cut number>.png` (or .jpg). */
+    private fun writeG00Folder(ctl: MediaCtl, stem: String, b: ByteArray, idx: List<Int>, o: SpecialOpts): Int {
+        val open = ctl.folderSink ?: throw IOException("G00 berisi ${idx.size} gambar, tetapi tujuan tidak mendukung folder")
+        val imgs = G00Image.decodeAll(b)
+        ctl.check()
+        ctl.progress(0.5f)
+        val jpg = when (o.imgOut) { 1 -> false; 2 -> true; else -> imgs.none { hasAlpha(it) } }
+        var wrote = false
+        for ((k, img) in imgs.withIndex()) {
+            ctl.check()
+            val os = open(stem + "_" + idx[k] + if (jpg) ".jpg" else ".png") ?: continue
+            BufferedOutputStream(os, 64 * 1024).use { if (jpg) toJpg(img, it) else toPng(img, it) }
+            wrote = true
+            ctl.progress(0.5f + 0.5f * (k + 1) / imgs.size)
+        }
+        return if (wrote) MEDIA_OK else MEDIA_SKIP
+    }
+
     private fun generic(ctl: MediaCtl, item: MediaItem, o: SpecialOpts, lookup: (MediaItem, String) -> MediaItem?, sink: () -> OutputStream?): Int {
         val e = ext(item.name)
         val b = readAll(ctl, item.uri, 512L * 1024 * 1024)
@@ -290,6 +309,10 @@ object SpecialConv {
             return writeFrames(ctl, item.name, HgImage.decodeAll(b), sink)
         }
         if (e == "pna" && o.allFrames) return writeFrames(ctl, item.name, PnaImage.decodeAll(b), sink)
+        if (e == "g00" && !isStdImage(b) && G00Image.isG00(b)) {
+            val idx = G00Image.cutIndexes(b)
+            if (idx.size > 1) return writeG00Folder(ctl, stem, b, idx, o)
+        }
         val img = decodeImage(e, b, stem) { n -> sib(n) }
         ctl.check()
         ctl.progress(0.8f)
@@ -361,6 +384,21 @@ object SpecialConv {
     private fun isJpg(img: RgbaImage, o: SpecialOpts): Boolean = when (o.imgOut) { 1 -> false; 2 -> true; else -> !hasAlpha(img) }
 
     private val autoCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val g00Cache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** True if the G00 file holds more than one image (type 2 with several non-empty cuts): the result is a folder, not a file. */
+    private fun g00Multi(ctx: android.content.Context, item: MediaItem): Boolean {
+        val key = item.uri.toString()
+        g00Cache[key]?.let { return it }
+        val r = try {
+            val b = ctx.contentResolver.openInputStream(item.uri)?.use { it.readBytes() }
+            b != null && !isStdImage(b) && G00Image.isG00(b) && G00Image.cutIndexes(b).size > 1
+        } catch (ex: Throwable) {
+            false
+        }
+        g00Cache[key] = r
+        return r
+    }
 
     /** Output image extension. Auto mode must decode to know whether there is transparency (the result is remembered). */
     private fun imgExt(ctx: android.content.Context, item: MediaItem, o: SpecialOpts): String {

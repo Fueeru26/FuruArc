@@ -35,13 +35,19 @@ class MediaCtl(
     val cancelled: () -> Boolean,
     val progress: (Float) -> Unit,
 ) {
+    /**
+     * For a conversion that makes several files from one source: opens a file by [name] inside a folder named like the result
+     * (null result = skipped). Set by the job runner; null where the caller can only take one output stream.
+     */
+    var folderSink: ((String) -> OutputStream?)? = null
+
     fun check() {
         if (cancelled()) throw MediaCancelled()
     }
 
     /** Progress reporter mapped onto the [from]..[to] range of the parent progress. */
     fun sub(from: Float, to: Float): MediaCtl =
-        MediaCtl(ctx, tmpDir, cancelled) { p -> progress(from + (to - from) * p.coerceIn(0f, 1f)) }
+        MediaCtl(ctx, tmpDir, cancelled) { p -> progress(from + (to - from) * p.coerceIn(0f, 1f)) }.also { it.folderSink = folderSink }
 }
 
 internal fun copyFileTo(f: File, os: OutputStream) {
@@ -85,7 +91,7 @@ object MediaFormats {
 
     fun image(ext: String): Int? = when (ext.lowercase()) { "png" -> 0; "jpg", "jpeg" -> 1; "webp" -> 2; else -> null }
 
-    fun video(ext: String): Int? = when (ext.lowercase()) { "mp4", "m4v" -> 0; "webm" -> 2; else -> null }
+    fun video(ext: String): Int? = when (ext.lowercase()) { "mp4", "m4v" -> 0; "webm" -> 2; "wmv", "asf" -> 3; else -> null }
 }
 
 /** File grouping for the Mixed Asset Converter: 0 audio, 1 image, 2 video, -1 unrecognized. Video extensions are checked first (e.g. .mp4 = video). */
