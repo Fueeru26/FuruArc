@@ -275,6 +275,8 @@ cd FuruArc
 
 The debug APK is written to `app/build/outputs/apk/debug/`.
 
+**Error log.** Failed operations, crashes and every fallback from the native code to Kotlin are appended to `Android/media/<package>/files/furuarc-error.log` (the app's media folder, open it with any file manager; `<package>` is `com.furuarc`, or `com.furuarc.debug` for the debug build). It is cut at 1 MB (older part in `.old`) and holds at most 300 entries per run. It can contain file names.
+
 **Native parts (optional).** The CPU-heavy core is being moved to Rust (`rust/furuarc_core`, called through JNI by `core/nativecore/NativeCore.kt`), and WMV output uses a small FFmpeg. CI builds them before Gradle with `tools/rust/build-rust.sh` and `tools/ffmpeg/build-ffmpeg.sh` (they need the Android NDK and write `libfuruarc_core.so` / `libffmpeg.so` into `app/src/main/jniLibs/<abi>/`). Without them the app still builds: every Rust function has a Kotlin twin that runs instead, and WMV output reports that it is not included. Rust tests: `cargo test --release --manifest-path rust/furuarc_core/Cargo.toml`.
 
 | Component | Version |

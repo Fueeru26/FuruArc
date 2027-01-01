@@ -185,6 +185,7 @@ object PluginScanJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
                 _state.update { it.copy(busy = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -239,6 +240,7 @@ object PluginScanJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
                 _state.update { it.copy(applying = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -263,6 +265,7 @@ object PluginScanJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
                 _state.update { it.copy(trBusy = false, trNote = (s.trFailed(e.message ?: e.javaClass.simpleName)) to false) }
             }
         }
@@ -277,6 +280,7 @@ object PluginScanJobs {
             _state.update { it.copy(trBusy = false, trNote = if (r.isEmpty()) s.trNoMatch to false else s.trImported(r.size) to true) }
             r
         } catch (e: Throwable) {
+            com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
             _state.update { it.copy(trBusy = false, trNote = s.trFailed(e.message ?: e.javaClass.simpleName) to false) }
             emptyMap()
         }
@@ -348,6 +352,7 @@ object PluginListJobs {
             _state.update { it.copy(name = Engine.displayName(u), dirty = false) }
             refresh(false)
         } catch (e: Throwable) {
+            com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
             _state.update { it.copy(error = e.message ?: s.badJs, message = null) }
         }
     }
@@ -365,6 +370,7 @@ object PluginListJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
                 _state.update { it.copy(busy = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -376,6 +382,7 @@ object PluginListJobs {
             pending = PluginsJs.entryFromSource(name, readText(u))
             _state.update { it.copy(pendingName = pending?.name, error = null, message = null) }
         } catch (e: Throwable) {
+            com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
             _state.update { it.copy(error = e.message ?: "?", message = null) }
         }
     }
@@ -460,6 +467,7 @@ object PluginListJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
                 _state.update { it.copy(busy = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -510,6 +518,7 @@ object PluginCheckJobs {
             pj = PluginsJs.parse(readText(u))
             _state.update { it.copy(jsName = Engine.displayName(u), ran = false, issues = emptyList(), error = null) }
         } catch (e: Throwable) {
+            com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
             _state.update { it.copy(error = pstr.badJs) }
         }
     }
@@ -533,6 +542,7 @@ object PluginCheckJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
                 _state.update { it.copy(busy = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -567,6 +577,7 @@ object PluginDiffJobs {
             val x = a; val y = b
             if (x != null && y != null) _state.update { it.copy(items = PluginDiff.diff(x, y), compared = true, countA = x.entries.size, countB = y.entries.size) }
         } catch (e: Throwable) {
+            com.furuarc.core.log.ErrorLog.e("Plugin", "job failed", e)
             _state.update { it.copy(error = pstr.badJs) }
         }
     }

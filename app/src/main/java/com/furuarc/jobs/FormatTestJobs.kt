@@ -101,6 +101,7 @@ object FormatTestJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FormatTest", "job failed", e)
                 _state.update { it.copy(check = FtCheckState(bad = true)) }
             }
         }
@@ -134,6 +135,7 @@ object FormatTestJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FormatTest", "job failed", e)
                 if (me == run) _state.update { it.copy(running = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -156,6 +158,7 @@ object FormatTestJobs {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FormatTest", "job failed", e)
                 false
             }
             withContext(Dispatchers.Main) { done(ok) }

@@ -113,6 +113,7 @@ object InspectJobs {
                         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                             throw e
                         } catch (e: Throwable) {
+                            com.furuarc.core.log.ErrorLog.e("Inspect", "job failed", e)
                             Inspector.brokenArchive(src, f, engines, e.message ?: e.javaClass.simpleName, id)
                         }
                         // so the "Isi Arsip" button can use the same browser as "Bongkar Arsip"
@@ -137,6 +138,7 @@ object InspectJobs {
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Inspect", "job failed", e)
                 _state.update { it.copy(busy = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -158,6 +160,7 @@ object InspectJobs {
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Inspect", "job failed", e)
                 _state.update { it.copy(textPreview = "", textTruncated = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -187,6 +190,7 @@ object InspectJobs {
                 _state.update { it.copy(hashing = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Inspect", "job failed", e)
                 _state.update { it.copy(hashing = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }
@@ -213,6 +217,7 @@ object InspectJobs {
                 _state.update { it.copy(deepRunning = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Inspect", "job failed", e)
                 _state.update { it.copy(deepRunning = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }

@@ -4,6 +4,7 @@
 
 pub mod cxdec;
 pub mod lz;
+pub mod siglus;
 
 use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -12,7 +13,7 @@ type JEnv = *mut *const *const c_void;
 type JObj = *mut c_void;
 
 /// Version of the native API; Kotlin compares it with its own constant.
-pub const API_VERSION: i32 = 1;
+pub const API_VERSION: i32 = 2;
 
 // ---- JNI function table (indexes from jni.h) ----
 const GET_ARRAY_LENGTH: usize = 171;
@@ -145,6 +146,35 @@ pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCore_nG00Pack(
     }
 }
 
+/// Cyclic XOR of [data] with [code] from key position [start], in place. False = nothing changed.
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCore_nXorCycle(env: JEnv, _this: JObj, data: JObj, code: JObj, start: i32) -> u8 {
+    if start < 0 {
+        return 0;
+    }
+    let key = match with_bytes(env, code, false, |c| c.to_vec()) {
+        Some(k) => k,
+        None => return 0,
+    };
+    with_bytes(env, data, true, |d| siglus::xor_cycle(d, &key, start as usize)).is_some() as u8
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCore_nLzssUnpack(env: JEnv, _this: JObj, src: JObj) -> JObj {
+    match with_bytes(env, src, false, |b| siglus::lzss_unpack(b)).flatten() {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCore_nLzssPack(env: JEnv, _this: JObj, src: JObj) -> JObj {
+    match with_bytes(env, src, false, |b| siglus::lzss_pack(b)) {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{cxdec::CxDec, lz};
@@ -207,6 +237,28 @@ mod tests {
         for (i, &s) in sym.iter().enumerate() {
             assert_eq!(&out[i * 4..i * 4 + 4], &[(s >> 16) as u8, (s >> 8) as u8, s as u8, 0xff]);
         }
+    }
+
+    #[test]
+    fn siglus_lzss_round_trip_and_xor() {
+        use super::siglus;
+        let data: Vec<u8> = (0..70000u32).map(|i| if i % 13 == 0 { (i * 5) as u8 } else { (i / 6 % 17) as u8 }).collect();
+        let p = siglus::lzss_pack(&data);
+        assert!(p.len() < data.len());
+        assert_eq!(u32::from_le_bytes([p[0], p[1], p[2], p[3]]) as usize, p.len());
+        assert_eq!(siglus::lzss_unpack(&p).unwrap(), data);
+        assert!(siglus::lzss_unpack(&[1, 2, 3]).is_none());
+        assert_eq!(siglus::lzss_unpack(&[8, 0, 0, 0, 0, 0, 0, 0]).unwrap(), Vec::<u8>::new());
+        let key = [1u8, 2, 3, 250, 17];
+        let mut d = data.clone();
+        siglus::xor_cycle(&mut d, &key, 3);
+        assert_ne!(d, data);
+        siglus::xor_cycle(&mut d, &key, 3);
+        assert_eq!(d, data);
+        // key position: byte 0 of the data is XOR-ed with key[start % len]
+        let mut z = vec![0u8; 7];
+        siglus::xor_cycle(&mut z, &key, 13);
+        assert_eq!(z, vec![key[3], key[4], key[0], key[1], key[2], key[3], key[4]]);
     }
 
     #[test]

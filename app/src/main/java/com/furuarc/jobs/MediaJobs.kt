@@ -284,6 +284,7 @@ object MediaJobs {
                             } catch (e: MediaCancelled) {
                                 cancelled = true
                             } catch (e: Throwable) {
+                                com.furuarc.core.log.ErrorLog.e("Media", "job failed", e)
                                 err = item.name + ": " + (e.message ?: e.javaClass.simpleName)
                             }
                             synchronized(lock) {
@@ -325,6 +326,7 @@ object MediaJobs {
                 threads.forEach { it.start() }
                 threads.forEach { it.join() }
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Media", "job failed", e)
                 synchronized(lock) {
                     failed++
                     errors.add(e.message ?: e.javaClass.simpleName)
@@ -368,6 +370,7 @@ object MediaJobs {
                     if (!DocumentsContract.deleteDocument(cr, ou)) throw IOException("-")
                 }
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("Media", "job failed", e)
                 st = 2
             }
             _state.update { s ->

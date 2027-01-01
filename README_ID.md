@@ -274,6 +274,8 @@ cd FuruArc
 
 APK debug ada di `app/build/outputs/apk/debug/`.
 
+**Log error.** Operasi yang gagal, crash, dan setiap kali kode native dilewati dan Kotlin mengambil alih dicatat di `Android/media/<package>/files/furuarc-error.log` (folder media aplikasi, bisa dibuka dengan file manager biasa; `<package>` = `com.furuarc`, atau `com.furuarc.debug` untuk build debug). File dipotong pada 1 MB (bagian lama jadi `.old`) dan berisi maksimal 300 catatan per sekali jalan. Isinya bisa memuat nama file.
+
 **Bagian native (opsional).** Inti yang berat di CPU sedang dipindah ke Rust (`rust/furuarc_core`, dipanggil lewat JNI oleh `core/nativecore/NativeCore.kt`), dan output WMV memakai FFmpeg kecil. CI membangunnya sebelum Gradle dengan `tools/rust/build-rust.sh` dan `tools/ffmpeg/build-ffmpeg.sh` (butuh Android NDK, hasilnya `libfuruarc_core.so` / `libffmpeg.so` di `app/src/main/jniLibs/<abi>/`). Tanpa keduanya aplikasi tetap bisa dibuild: setiap fungsi Rust punya kembaran Kotlin yang berjalan sebagai gantinya, dan output WMV menampilkan pesan belum disertakan. Tes Rust: `cargo test --release --manifest-path rust/furuarc_core/Cargo.toml`.
 
 | Komponen | Versi |

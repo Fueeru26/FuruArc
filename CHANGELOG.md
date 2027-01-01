@@ -9,7 +9,8 @@ All notable changes to FuruArc are listed here.
 ### Added
 - **Image Editor** (Game Tools tab): a layered image editor for portrait phones, with layers, drawing, text, shapes, crop, adjustments, effects and PNG / JPG / WebP export.
 - **Localize Assets Project** (Create Project): Unpack, View assets, Edit images, Convert assets, Compare with the original and Pack, for translating text inside game images.
-- **Rust core** (first part): the XP3 cxdec filter and the G00 LZ reader / writer run as native Rust code (`rust/`), with the Kotlin code as fallback.
+- **Rust core** (parts 1-2): the XP3 cxdec filter, the G00 LZ reader / writer and the Siglus LZSS / XOR run as native Rust code (`rust/`). The Kotlin code stays as the fallback and takes over automatically if the native code is missing or fails.
+- **Error log**: failures and crashes are written to `Android/media/<package>/files/furuarc-error.log`, readable with any file manager.
 
 ## 1.08
 

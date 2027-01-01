@@ -140,6 +140,7 @@ open class KrkrJobRunner(private val workName: String, private val z: Boolean) {
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                         throw e
                     } catch (e: Throwable) {
+                        com.furuarc.core.log.ErrorLog.e("KrkrPatch", "job failed", e)
                         KrkrPatch.ArchiveResult(r.path, 0, "?", emptyList(), 0, 0, e.message ?: e.javaClass.simpleName)
                     }
                     var final = res
@@ -148,6 +149,7 @@ open class KrkrJobRunner(private val workName: String, private val z: Boolean) {
                             val o = writer.open(r.path) ?: throw java.io.IOException("output")
                             o.stream.use { os -> outFile.inputStream().use { it.copyTo(os, 1 shl 16) } }
                         } catch (e: Throwable) {
+                            com.furuarc.core.log.ErrorLog.e("KrkrPatch", "job failed", e)
                             final = KrkrPatch.ArchiveResult(res.name, res.files, res.mode, res.patched, res.bad, res.outSize, e.message ?: e.javaClass.simpleName)
                         }
                     }
@@ -160,6 +162,7 @@ open class KrkrJobRunner(private val workName: String, private val z: Boolean) {
                 _state.update { it.copy(running = false, listing = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("KrkrPatch", "job failed", e)
                 _state.update { it.copy(running = false, listing = false, error = e.message ?: e.javaClass.simpleName) }
             } finally {
                 work.deleteRecursively()

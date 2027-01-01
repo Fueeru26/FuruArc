@@ -99,6 +99,7 @@ object KeyFinderJobs {
                 _state.update { it.copy(running = false, listing = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("KeyFinder", "job failed", e)
                 _state.update { it.copy(running = false, listing = false, error = e.message ?: e.javaClass.simpleName) }
             }
         }

@@ -131,6 +131,7 @@ object FolderDiffJobs {
                 _state.update { it.copy(running = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FolderDiff", "job failed", e)
                 _state.update { it.copy(running = false, error = e.message ?: e.toString()) }
             }
         }
@@ -160,6 +161,7 @@ object FolderDiffJobs {
                 _state.update { it.copy(copying = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FolderDiff", "job failed", e)
                 _state.update { it.copy(copying = false, error = e.message ?: e.toString()) }
             }
         }
@@ -195,6 +197,7 @@ object FolderDiffJobs {
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                         throw e
                     } catch (e: Throwable) {
+                        com.furuarc.core.log.ErrorLog.e("FolderDiff", "job failed", e)
                         fail++
                     }
                     if (i % 5 == 0) _state.update { it.copy(progress = (i + 1f) / list.size, label = x.path, copied = ok, copyFailed = fail) }
@@ -204,6 +207,7 @@ object FolderDiffJobs {
                 _state.update { it.copy(copying = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FolderDiff", "job failed", e)
                 _state.update { it.copy(copying = false, error = e.message ?: e.toString()) }
             }
         }

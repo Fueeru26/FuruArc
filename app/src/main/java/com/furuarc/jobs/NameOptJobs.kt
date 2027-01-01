@@ -96,6 +96,7 @@ object NameOptJobs {
                 plan = NameOpt.buildPlan(l, o)
                 sc = NameOpt.scanRefs(ctx, l, plan, o) { d, t -> progress(n.scanning(d, t), d, t) }
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("NameOpt", "job failed", e)
                 plan = null
                 sc = null
             }
@@ -110,6 +111,7 @@ object NameOptJobs {
             val r = try {
                 NameOpt.run(Engine.app, s.src, s.backup, plan, scan, o) { ph, d, t -> progress(n.phase(ph, d, t), d, t) }
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("NameOpt", "job failed", e)
                 NameOpt.RunResult(0, 0, 0, 0, 0, emptyList(), emptyList(), emptyList(), 0, e.message ?: e.toString())
             }
             finish(NameOptDone(1, s, null, null, null, "", r, null))
@@ -123,6 +125,7 @@ object NameOptJobs {
             val r = try {
                 NameOpt.undo(Engine.app, s.src) { ph, d, t -> progress(n.undoPhase(ph, d, t), d, t) }
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("NameOpt", "job failed", e)
                 NameOpt.UndoResult(0, 0, 0, emptyList(), e.message ?: e.toString())
             }
             finish(NameOptDone(2, s, null, null, null, "", null, r))

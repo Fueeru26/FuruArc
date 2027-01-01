@@ -165,6 +165,7 @@ object Engine {
 
     fun init(a: Application) {
         app = a
+        com.furuarc.core.log.ErrorLog.init(a)
     }
 
     internal val _state = MutableStateFlow(UiState())
@@ -275,7 +276,7 @@ object Engine {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log(str.logError(e.message ?: ""))
+                logError(e)
                 _state.update { it.copy(running = false) }
             }
         }
@@ -364,7 +365,7 @@ object Engine {
             } catch (e: Exception) {
                 format = null; entries = emptyList()
                 _state.update { it.copy(formatName = str.readFailed, entryCount = 0) }
-                log(str.logError(e.message ?: ""))
+                logError(e)
             }
         }
     }
@@ -418,6 +419,7 @@ object Engine {
                     throw e
                 } catch (e: Exception) {
                     bad++
+                    com.furuarc.core.log.ErrorLog.e("Engine", "batch item skipped: $name", e)
                     log(str.r.batchSkip(name, e.message ?: ""))
                 }
             }
@@ -468,7 +470,7 @@ object Engine {
                 throw e
             } catch (e: Exception) {
                 _state.update { it.copy(packScanning = false) }
-                log(str.logError(e.message ?: ""))
+                logError(e)
             }
         }
     }
@@ -611,7 +613,7 @@ object Engine {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log(str.logError(e.message ?: ""))
+                logError(e)
                 _state.update { it.copy(running = false) }
             }
         }
@@ -696,7 +698,7 @@ object Engine {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log(str.logError(e.message ?: ""))
+                logError(e)
                 _state.update { it.copy(running = false) }
             }
         }
@@ -765,7 +767,7 @@ object Engine {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log(str.logError(e.message ?: ""))
+                logError(e)
                 _state.update { it.copy(running = false) }
             } finally {
                 tmp.delete()
@@ -991,7 +993,7 @@ object Engine {
                 _state.update { it.copy(verifying = false) }
                 throw e
             } catch (e: Throwable) {
-                log(str.logError(e.message ?: ""))
+                logError(e)
                 _state.update { it.copy(verifying = false) }
             }
         }
@@ -1064,6 +1066,12 @@ object Engine {
                 current = if (name.isEmpty()) it.current else name,
             )
         }
+    }
+
+    /** Shows the error in the log list and writes it (with its stack trace) to the error log file. */
+    internal fun logError(e: Throwable) {
+        com.furuarc.core.log.ErrorLog.e("Engine", e.message ?: e.javaClass.simpleName, e)
+        log(str.logError(e.message ?: ""))
     }
 
     internal fun log(msg: String) {

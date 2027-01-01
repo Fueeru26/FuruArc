@@ -149,6 +149,7 @@ object FolderJobs {
                 _state.update { it.copy(running = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FileCheck", "job failed", e)
                 _state.update { it.copy(running = false, error = msg(e)) }
             }
         }
@@ -166,6 +167,7 @@ object FolderJobs {
                 _state.update { it.copy(running = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FileCheck", "job failed", e)
                 _state.update { it.copy(running = false, error = msg(e)) }
             }
         }
@@ -213,6 +215,7 @@ object FolderJobs {
                     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                         throw e
                     } catch (e: Throwable) {
+                        com.furuarc.core.log.ErrorLog.e("FileCheck", "job failed", e)
                         Inspector.brokenArchive(src, f, enginesOf(f), msg(e), id)
                     }
                 } else {
@@ -230,6 +233,7 @@ object FolderJobs {
         } catch (e: kotlin.coroutines.cancellation.CancellationException) {
             throw e
         } catch (e: Throwable) {
+            com.furuarc.core.log.ErrorLog.e("FileCheck", "job failed", e)
             val f = Finding(3, (if (id) "Gagal membaca file: " else "Could not read the file: ") + msg(e))
             FolderItem(r.path, r.size, r.uri, "?", Verdict(3, 0, 1), f.text, listOf(f))
         }
@@ -344,6 +348,7 @@ object CompareJobs {
                 _state.update { it.copy(running = false) }
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FileCheck", "job failed", e)
                 _state.update { it.copy(running = false, error = msg(e)) }
             }
         }
@@ -491,6 +496,7 @@ object TrScanJobs {
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                com.furuarc.core.log.ErrorLog.e("FileCheck", "job failed", e)
                 _state.update { it.copy(busy = false, error = msg(e)) }
             }
         }

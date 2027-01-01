@@ -43,6 +43,7 @@ object SiglusCodec {
 
     fun xorCycle(data: ByteArray, code: ByteArray, start: Int = 0) {
         if (code.isEmpty()) return
+        if (com.furuarc.core.nativecore.NativeCore.xorCycle(data, code, start)) return
         var k = start % code.size
         for (i in data.indices) {
             data[i] = (data[i].toInt() xor code[k].toInt()).toByte()
@@ -94,6 +95,7 @@ object SiglusCodec {
 
     fun lzssUnpack(src: ByteArray): ByteArray {
         if (src.isEmpty()) return src
+        com.furuarc.core.nativecore.NativeCore.lzssUnpack(src)?.let { return it }
         if (src.size < 8) throw IOException("LZSS terlalu pendek")
         val org = (src.le().getInt(4).toLong() and 0xffffffffL)
         if (org == 0L) return ByteArray(0)
@@ -130,6 +132,7 @@ object SiglusCodec {
 
     /** LZSS compression (greedy matching with a hash chain). The result is valid for the game decoder, not necessarily byte-for-byte identical to the original. */
     fun lzssPack(src: ByteArray): ByteArray {
+        com.furuarc.core.nativecore.NativeCore.lzssPack(src)?.let { return it }
         val bo = ByteArrayOutputStream(src.size / 2 + 16)
         bo.write(ByteArray(8))
         val n = src.size
