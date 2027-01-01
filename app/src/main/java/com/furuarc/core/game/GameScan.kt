@@ -1,5 +1,6 @@
 package com.furuarc.core.game
 
+import com.furuarc.core.nativecore.NativeCore
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -145,9 +146,26 @@ object GameScan {
 
     /** Folder signature (count, names, sizes, modification times) for detecting changes. */
     fun signature(files: List<GFile>): Long {
+        if (files.size >= 64) {
+            val h = IntArray(files.size) { files[it].path.hashCode() }
+            val sz = LongArray(files.size) { files[it].size }
+            val mt = LongArray(files.size) { files[it].mtime }
+            NativeCore.gameSignature(h, sz, mt)?.let { return it }
+        }
+        return signatureKt(files)
+    }
+
+    /** Kotlin twin of the native signature (also the fallback). */
+    fun signatureKt(files: List<GFile>): Long {
         var s = files.size.toLong()
         for (f in files) s += (f.path.hashCode().toLong() * 31L + f.size * 17L + f.mtime) * -7046029254386353131L
         return s
+    }
+
+    /** Classification from the native code byte (see NativeCore.gameClassify); same result as [classify]. */
+    private fun fromCode(f: GFile, c: Int): GAsset? {
+        if (c == 0xFF) return null
+        return GAsset(f.path, f.size, f.uri, c and 0x0F, (c and 0x10) != 0, null, "", (c and 0x20) != 0)
     }
 
     fun classify(f: GFile): GAsset? {
@@ -208,8 +226,9 @@ object GameScan {
         val i = ArrayList<GAsset>()
         val v = ArrayList<GAsset>()
         val t = ArrayList<GFile>()
-        for (f in files) {
-            val s = classify(f)
+        val codes = if (files.size >= 64) NativeCore.gameClassify(files.map { it.path }) else null
+        for ((n, f) in files.withIndex()) {
+            val s = if (codes != null) fromCode(f, codes[n].toInt() and 0xFF) else classify(f)
             if (s != null) {
                 when (s.kind) { 0 -> a.add(s); 1 -> i.add(s); else -> v.add(s) }
                 continue

@@ -8,7 +8,7 @@ import com.furuarc.core.log.ErrorLog
  * Only the CPU-heavy inner loops live in Rust; files, streams, options and errors stay in Kotlin.
  */
 object NativeCore {
-    private const val API = 2
+    private const val API = 3
 
     /** Switch for tests and for comparing speed: false = always use the Kotlin code. */
     @Volatile var enabled = true
@@ -32,6 +32,8 @@ object NativeCore {
     @JvmStatic private external fun nXorCycle(data: ByteArray, code: ByteArray, start: Int): Boolean
     @JvmStatic private external fun nLzssUnpack(src: ByteArray): ByteArray?
     @JvmStatic private external fun nLzssPack(src: ByteArray): ByteArray?
+    @JvmStatic private external fun nGameClassify(names: ByteArray): ByteArray?
+    @JvmStatic private external fun nGameSignature(hashes: IntArray, sizes: LongArray, mtimes: LongArray, out: LongArray): Boolean
     @JvmStatic private external fun nG00Pack(sym: IntArray, unitSize: Int, minCount: Int, minLen: Int): ByteArray?
 
     /** A cxdec decoder for the 1024-int control block; 0 = not available. */
@@ -60,4 +62,28 @@ object NativeCore {
     /** Siglus LZSS writer (same bytes as the Kotlin writer), or null. */
     fun lzssPack(src: ByteArray): ByteArray? =
         if (on()) try { nLzssPack(src) } catch (t: Throwable) { ErrorLog.nativeFallback("lzssPack", t); null } else null
+
+    /** Game Assets: one code byte per path (0xFF none, else kind | 0x10 encrypted | 0x20 special), or null (use the Kotlin rules). */
+    fun gameClassify(paths: List<String>): ByteArray? {
+        if (paths.isEmpty() || !on()) return null
+        return try {
+            val sb = StringBuilder()
+            for ((i, p) in paths.withIndex()) {
+                if (p.indexOf('\u0000') >= 0) return null
+                if (i > 0) sb.append('\u0000')
+                sb.append(p)
+            }
+            val r = nGameClassify(sb.toString().toByteArray(Charsets.UTF_8))
+            if (r != null && r.size == paths.size) r else null
+        } catch (t: Throwable) { ErrorLog.nativeFallback("gameClassify", t); null }
+    }
+
+    /** Folder signature from the parts (String.hashCode of each path, size, modification time), or null. */
+    fun gameSignature(hashes: IntArray, sizes: LongArray, mtimes: LongArray): Long? {
+        if (!on()) return null
+        return try {
+            val out = LongArray(1)
+            if (nGameSignature(hashes, sizes, mtimes, out)) out[0] else null
+        } catch (t: Throwable) { ErrorLog.nativeFallback("gameSignature", t); null }
+    }
 }
