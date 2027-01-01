@@ -7,4 +7,13 @@ package com.furuarc.core.nativecore
  * The shared library is loaded by [NativeCore.available]; always go through NativeCore.on() first.
  */
 object NativeAudio {
+    @JvmStatic private external fun nNwaDecode(data: ByteArray, channels: Int, bps: Int, comp: Int, rle: Boolean, blocks: Int, samples: Int, blockSize: Int, finalSize: Int): ByteArray?
+
+    /** PCM16 LE, or null = run the Kotlin code. */
+    fun nwaDecode(data: ByteArray, channels: Int, bps: Int, comp: Int, rle: Boolean, blocks: Int, samples: Int, blockSize: Int, finalSize: Int): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try {
+            nNwaDecode(data, channels, bps, comp, rle, blocks, samples, blockSize, finalSize)?.takeIf { it.size == samples * 2 }
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("nwaDecode", t); null }
+    }
 }

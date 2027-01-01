@@ -44,3 +44,28 @@ pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCrypto_nLzsDecom
         None => std::ptr::null_mut(),
     }
 }
+
+use crate::core::unity::unity_codec;
+
+/// kind 0 = LZMA, 1 = LZ4. null = not done.
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCrypto_nUnityDecode(
+    env: JEnv, _this: JObj, src: JObj, off: i32, len: i32, out_size: i32, kind: i32,
+) -> JObj {
+    if off < 0 || len < 0 || out_size < 0 {
+        return std::ptr::null_mut();
+    }
+    let r = with_bytes(env, src, false, |b| {
+        let s = b.get(off as usize..)?.get(..len as usize)?;
+        match kind {
+            0 => unity_codec::lzma(s, out_size as usize),
+            1 => unity_codec::lz4(s, out_size as usize),
+            _ => None,
+        }
+    })
+    .flatten();
+    match r {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}

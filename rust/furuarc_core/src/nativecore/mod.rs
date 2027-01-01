@@ -19,7 +19,7 @@ type JEnv = *mut *const *const c_void;
 type JObj = *mut c_void;
 
 /// Version of the native API; Kotlin compares it with its own constant.
-pub const API_VERSION: i32 = 4;
+pub const API_VERSION: i32 = 5;
 
 // ---- JNI function table (indexes from jni.h) ----
 const GET_ARRAY_LENGTH: usize = 171;

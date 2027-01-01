@@ -93,6 +93,7 @@ object Lzma {
 
     /** Decode [outSize] bytes. [inp] starts with the 5-byte properties at [off]. */
     fun decode(inp: ByteArray, off: Int, len: Int, outSize: Int): ByteArray {
+        if (outSize >= 4096) com.furuarc.core.nativecore.NativeCrypto.unityDecode(inp, off, len, outSize, 0)?.let { return it }
         if (len < 5 + 5) throw IOException("Data LZMA terlalu pendek")
         var d = inp[off].toInt() and 0xFF
         if (d >= 9 * 5 * 5) throw IOException("Properti LZMA tidak valid")

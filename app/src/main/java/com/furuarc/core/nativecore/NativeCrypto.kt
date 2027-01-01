@@ -7,6 +7,15 @@ package com.furuarc.core.nativecore
  * The shared library is loaded by [NativeCore.available]; always go through NativeCore.on() first.
  */
 object NativeCrypto {
+    @JvmStatic private external fun nUnityDecode(src: ByteArray, off: Int, len: Int, outSize: Int, kind: Int): ByteArray?
+
+    /** kind 0 = LZMA, 1 = LZ4; null = run the Kotlin code. */
+    fun unityDecode(src: ByteArray, off: Int, len: Int, outSize: Int, kind: Int): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try {
+            nUnityDecode(src, off, len, outSize, kind)?.takeIf { it.size == outSize }
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("unityDecode", t); null }
+    }
     @JvmStatic private external fun nLzsCompress(text: ByteArray): ByteArray?
     @JvmStatic private external fun nLzsDecompress(src: ByteArray): ByteArray?
 

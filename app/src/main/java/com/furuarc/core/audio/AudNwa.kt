@@ -81,6 +81,8 @@ object NwaAudio {
             return PcmAudio(h.rate, h.channels, pcm)
         }
         if (h.blocks.toLong() * 4 > b.size - HDR) throw IOException("Tabel blok NWA terpotong")
+        if (h.samples >= 4096) com.furuarc.core.nativecore.NativeAudio.nwaDecode(b, h.channels, h.bps, h.comp, h.rle, h.blocks, h.samples, h.blockSize, h.finalSize)
+            ?.let { return PcmAudio(h.rate, h.channels, it) }
         val offsets = IntArray(h.blocks) { k -> i32(b, HDR + k * 4) }
         val out = ByteArray(h.samples * 2)
         var dst = 0

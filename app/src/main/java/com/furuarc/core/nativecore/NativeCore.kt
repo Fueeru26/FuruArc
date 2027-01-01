@@ -8,7 +8,7 @@ import com.furuarc.core.log.ErrorLog
  * Only the CPU-heavy inner loops live in Rust; files, streams, options and errors stay in Kotlin.
  */
 object NativeCore {
-    private const val API = 4
+    private const val API = 5
 
     /** Switch for tests and for comparing speed: false = always use the Kotlin code. */
     @Volatile var enabled = true
