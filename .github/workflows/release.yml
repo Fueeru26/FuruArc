@@ -79,7 +79,7 @@ jobs:
       # The build takes a few minutes, so the result is cached until tools/ffmpeg/build-ffmpeg.sh changes.
       - name: Cache FFmpeg
         id: ffcache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: app/src/main/jniLibs
           key: ffmpeg-${{ hashFiles('tools/ffmpeg/build-ffmpeg.sh') }}
