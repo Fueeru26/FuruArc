@@ -7,7 +7,9 @@
 //!   core/image/g00.rs             <- core/image/ImgG00.kt (LZ) and core/media/SpecialEnc.kt (g00Lz)
 //!   core/script/siglus/codec.rs   <- core/script/siglus/SiglusCodec.kt
 //!   core/game/scan.rs             <- core/game/GameScan.kt (classification, signature)
+//!   core/image/tlg.rs             <- core/image/ImgTlg.kt (TLG5 / TLG6 pixels)
 //!   nativecore/                   <- core/nativecore/NativeCore.kt (JNI helpers and exported functions)
 
 pub mod core;
+pub mod formats;
 pub mod nativecore;

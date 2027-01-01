@@ -8,7 +8,7 @@ import com.furuarc.core.log.ErrorLog
  * Only the CPU-heavy inner loops live in Rust; files, streams, options and errors stay in Kotlin.
  */
 object NativeCore {
-    private const val API = 3
+    private const val API = 4
 
     /** Switch for tests and for comparing speed: false = always use the Kotlin code. */
     @Volatile var enabled = true
@@ -34,6 +34,7 @@ object NativeCore {
     @JvmStatic private external fun nLzssPack(src: ByteArray): ByteArray?
     @JvmStatic private external fun nGameClassify(names: ByteArray): ByteArray?
     @JvmStatic private external fun nGameSignature(hashes: IntArray, sizes: LongArray, mtimes: LongArray, out: LongArray): Boolean
+    @JvmStatic private external fun nTlgDecode(data: ByteArray, version: Int, dataOffset: Int, w: Int, h: Int, colors: Int): ByteArray?
     @JvmStatic private external fun nG00Pack(sym: IntArray, unitSize: Int, minCount: Int, minLen: Int): ByteArray?
 
     /** A cxdec decoder for the 1024-int control block; 0 = not available. */
@@ -85,5 +86,14 @@ object NativeCore {
             val out = LongArray(1)
             if (nGameSignature(hashes, sizes, mtimes, out)) out[0] else null
         } catch (t: Throwable) { ErrorLog.nativeFallback("gameSignature", t); null }
+    }
+
+    /** RGBA pixels of a TLG5 / TLG6 image (header already read by Kotlin), or null (invalid data or no native library: Kotlin decodes and reports). */
+    fun tlgDecode(data: ByteArray, version: Int, dataOffset: Int, w: Int, h: Int, colors: Int): ByteArray? {
+        if (!on()) return null
+        return try {
+            val r = nTlgDecode(data, version, dataOffset, w, h, colors)
+            if (r != null && r.size == w * h * 4) r else null
+        } catch (t: Throwable) { ErrorLog.nativeFallback("tlgDecode", t); null }
     }
 }

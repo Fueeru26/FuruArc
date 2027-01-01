@@ -5,6 +5,7 @@ object LzString {
     private const val KEY = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
 
     fun compressToBase64(input: String): String {
+        if (input.length >= 4096) com.furuarc.core.nativecore.NativeCrypto.lzsCompress(input)?.let { return it }
         val res = compress(input, 6)
         return when (res.length % 4) {
             1 -> "$res==="
@@ -17,6 +18,7 @@ object LzString {
     fun decompressFromBase64(input: String): String? {
         val s = input.replace(' ', '+')
         if (s.isEmpty()) return null
+        if (s.length >= 1024) com.furuarc.core.nativecore.NativeCrypto.lzsDecompress(s)?.let { return it }
         return decompress(s.length, 32) { idx -> if (idx < s.length) KEY.indexOf(s[idx]).let { if (it < 0) 0 else it } else 0 }
     }
 

@@ -1,4 +1,14 @@
+pub mod audio;
+pub mod check;
+pub mod common;
 pub mod game;
 pub mod image;
+pub mod keys;
 pub mod kirikiri;
+pub mod media;
+pub mod plugin;
+pub mod renpy;
+pub mod rpgm;
 pub mod script;
+pub mod translate;
+pub mod unity;

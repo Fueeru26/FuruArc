@@ -5,6 +5,7 @@ package com.furuarc.core.common
  * Blok 8 byte = dua u32; urutan byte tiap u32 diatur lewat [littleEndian].
  */
 class Blowfish(key: ByteArray) {
+    private val nativeKey = key.copyOf()
     private val p = IntArray(18)
     private val s = Array(4) { IntArray(256) }
 
@@ -50,6 +51,7 @@ class Blowfish(key: ByteArray) {
 
     /** Dekripsi di tempat per blok 8 byte (sisa < 8 byte dibiarkan). */
     fun decryptBlocks(buf: ByteArray, off: Int = 0, len: Int = buf.size - off, littleEndian: Boolean = true) {
+        if (len >= 4096 && com.furuarc.core.nativecore.NativeCrypto.blowfishBlocks(nativeKey, buf, off, len, littleEndian, true)) return
         var i = off
         val end = off + len - (len % 8)
         while (i < end) {
@@ -60,6 +62,7 @@ class Blowfish(key: ByteArray) {
     }
 
     fun encryptBlocks(buf: ByteArray, off: Int = 0, len: Int = buf.size - off, littleEndian: Boolean = true) {
+        if (len >= 4096 && com.furuarc.core.nativecore.NativeCrypto.blowfishBlocks(nativeKey, buf, off, len, littleEndian, false)) return
         var i = off
         val end = off + len - (len % 8)
         while (i < end) {

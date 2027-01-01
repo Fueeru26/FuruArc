@@ -1,6 +1,14 @@
 //! JNI layer: helpers in this file, exported functions in exports.rs (one per NativeCore.kt external fun).
 
 mod exports;
+mod exports_image;
+mod exports_audio;
+mod exports_crypto;
+mod exports_archive;
+mod exports_script;
+mod exports_keys;
+mod exports_kirikiri;
+mod exports_misc;
 #[cfg(test)]
 mod tests;
 
@@ -11,7 +19,7 @@ type JEnv = *mut *const *const c_void;
 type JObj = *mut c_void;
 
 /// Version of the native API; Kotlin compares it with its own constant.
-pub const API_VERSION: i32 = 3;
+pub const API_VERSION: i32 = 4;
 
 // ---- JNI function table (indexes from jni.h) ----
 const GET_ARRAY_LENGTH: usize = 171;

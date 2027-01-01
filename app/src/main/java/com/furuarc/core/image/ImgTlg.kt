@@ -1,6 +1,7 @@
 package com.furuarc.core.image
 
 import com.furuarc.core.media.RgbaImage
+import com.furuarc.core.nativecore.NativeCore
 import java.io.IOException
 
 /**
@@ -35,6 +36,9 @@ object TlgImage {
         try {
             val off = if (startsWith(b, 0, SDS_MAGIC)) SDS_OFFSET else 0
             val h = readHeader(b, off)
+            if (h.version == 5 || h.version == 6) {
+                NativeCore.tlgDecode(b, h.version, h.dataOffset, h.width, h.height, h.colors)?.let { return RgbaImage(h.width, h.height, it) }
+            }
             return when (h.version) {
                 5 -> decodeV5(b, h)
                 6 -> decodeV6(b, h)

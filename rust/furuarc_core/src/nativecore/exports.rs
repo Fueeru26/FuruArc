@@ -1,6 +1,7 @@
 use super::*;
 use crate::core::game::scan;
 use crate::core::image::g00 as lz;
+use crate::core::image::tlg;
 use crate::core::kirikiri::cxdec;
 use crate::core::script::siglus::codec as siglus;
 
@@ -136,4 +137,25 @@ pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCore_nGameSignat
         true
     })
     .unwrap_or(false) as u8
+}
+
+/// TLG pixel decoding: [version] 5 or 6; [data_offset] = first byte after the width / height in the file. RGBA bytes or null.
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCore_nTlgDecode(
+    env: JEnv, _this: JObj, data: JObj, version: i32, data_offset: i32, w: i32, h: i32, colors: i32,
+) -> JObj {
+    if data_offset < 0 || w <= 0 || h <= 0 || colors <= 0 {
+        return std::ptr::null_mut();
+    }
+    let (d, w, h, c) = (data_offset as usize, w as usize, h as usize, colors as usize);
+    let r = with_bytes(env, data, false, |b| match version {
+        5 => tlg::decode_v5(b, d, w, h, c),
+        6 => tlg::decode_v6(b, d, w, h, c),
+        _ => None,
+    })
+    .flatten();
+    match r {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
 }
