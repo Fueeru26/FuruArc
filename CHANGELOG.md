@@ -16,6 +16,7 @@ All notable changes to FuruArc are listed here.
 - **Rust core**: NOA archive decryption (BSHF) and ERISA-N decompression also run as Rust code.
 - **Rust core**: decoding Entis MIO audio also runs as Rust code.
 - **Rust core**: single-byte XOR (XP3, Itufuru), the NOA checksum and YPF hashing also run as Rust code.
+- **Rust core**: comparing large texts in "View changes" and converting 32-bit Circus CRX images also use Rust.
 - **Rust core**: large Base64 data and searching in the Hex Viewer also run as Rust code.
 - **Rust core**: unpacking BGI (DSC) files, reading large NeXAS indexes and preparing CatSystem2 file names also use Rust, with the same automatic Kotlin fallback.
 - **Rust core**: unpacking Eushully (AGE) indexes, Escu:de, RGSS and HexenHaus archives uses Rust for the heavy decoding, with the same automatic Kotlin fallback.

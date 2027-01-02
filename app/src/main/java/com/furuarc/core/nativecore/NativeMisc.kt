@@ -7,4 +7,11 @@ package com.furuarc.core.nativecore
  * The shared library is loaded by [NativeCore.available]; always go through NativeCore.on() first.
  */
 object NativeMisc {
+    @JvmStatic private external fun nLcsOps(a: IntArray, b: IntArray): ByteArray?
+
+    /** Edit script of two lists of line ids (0 same, 1 added, 2 removed); null = run the Kotlin code. */
+    fun lcsOps(a: IntArray, b: IntArray): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try { nLcsOps(a, b) } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("lcsOps", t); null }
+    }
 }

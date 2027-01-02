@@ -18,8 +18,14 @@ object Diff {
         val n = ea - s
         val m = eb - s
         if (n.toLong() * m > MAX_CELLS) return Result(emptyList(), n, m, true)
-        val dp = Array(n + 1) { IntArray(m + 1) }
-        for (i in n - 1 downTo 0) {
+        val ops = if (n.toLong() * m >= 10_000) {
+            val ids = HashMap<String, Int>()
+            fun idsOf(l: List<String>, from: Int, len: Int) = IntArray(len) { ids.getOrPut(l[from + it]) { ids.size } }
+            com.furuarc.core.nativecore.NativeMisc.lcsOps(idsOf(a, s, n), idsOf(b, s, m))
+        } else null
+        // the Kotlin table below is only built when the native result is not available
+        val dp = Array(if (ops == null) n + 1 else 0) { IntArray(m + 1) }
+        if (ops == null) for (i in n - 1 downTo 0) {
             for (j in m - 1 downTo 0) {
                 dp[i][j] = if (a[s + i] == b[s + j]) dp[i + 1][j + 1] + 1 else maxOf(dp[i + 1][j], dp[i][j + 1])
             }
@@ -30,6 +36,13 @@ object Diff {
         var j = 0
         var add = 0
         var rem = 0
+        if (ops != null) for (op in ops) {
+            when (op.toInt()) {
+                0 -> { all.add(Line(0, a[s + i])); i++; j++ }
+                2 -> { all.add(Line(2, a[s + i])); i++; rem++ }
+                else -> { all.add(Line(1, b[s + j])); j++; add++ }
+            }
+        }
         while (i < n && j < m) {
             if (a[s + i] == b[s + j]) { all.add(Line(0, a[s + i])); i++; j++ }
             else if (dp[i + 1][j] >= dp[i][j + 1]) { all.add(Line(2, a[s + i])); i++; rem++ }
