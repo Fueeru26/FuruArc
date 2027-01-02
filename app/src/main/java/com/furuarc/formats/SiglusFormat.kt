@@ -438,7 +438,8 @@ object SiglusOvkFormat : ArchiveFormat {
     override fun extract(src: RandomSource, entry: Entry, out: OutputStream, opts: Options) {
         val b = src.readFully(entry.offset, entry.size.toInt())
         val k = oggKey(b) ?: throw IOException("Entri OVK bukan OGG")
-        if (k != 0) for (i in b.indices) b[i] = (b[i].toInt() xor k).toByte()
+        if (k != 0 && !(b.size >= 4096 && com.furuarc.core.nativecore.NativeArchive.xorRange(b, b.size, byteArrayOf(k.toByte()), 0)))
+            for (i in b.indices) b[i] = (b[i].toInt() xor k).toByte()
         out.write(b)
     }
 

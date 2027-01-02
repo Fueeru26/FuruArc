@@ -21,14 +21,14 @@ const SYM_MAX: usize = 0x101;
 const ESC: i32 = -1;
 
 #[derive(Clone)]
-struct Prob {
-    total: u32,
-    occ: [u32; SYM_MAX],
-    sym: [i32; SYM_MAX],
+pub(crate) struct Prob {
+    pub(crate) total: u32,
+    pub(crate) occ: [u32; SYM_MAX],
+    pub(crate) sym: [i32; SYM_MAX],
 }
 
 impl Prob {
-    fn new() -> Prob {
+    pub(crate) fn new() -> Prob {
         let mut sym = [ESC; SYM_MAX];
         for (i, s) in sym.iter_mut().take(0x100).enumerate() {
             *s = i as i32;
@@ -36,7 +36,7 @@ impl Prob {
         Prob { total: SYM_MAX as u32, occ: [1; SYM_MAX], sym }
     }
 
-    fn increase(&mut self, mut index: usize) {
+    pub(crate) fn increase(&mut self, mut index: usize) {
         self.occ[index] += 1;
         let o = self.occ[index];
         let s = self.sym[index];
@@ -67,24 +67,24 @@ const H_MAX: i32 = 0x4000;
 const ROOT: usize = 0x200;
 
 #[derive(Clone)]
-struct HTree {
+pub(crate) struct HTree {
     w: [i32; 0x201],
     par: [i32; 0x201],
-    ch: [i32; 0x201],
+    pub(crate) ch: [i32; 0x201],
     sym_lookup: [i32; 0x100],
-    escape: i32,
+    pub(crate) escape: i32,
     ptr: usize,
 }
 
 impl HTree {
-    fn new() -> HTree {
+    pub(crate) fn new() -> HTree {
         let mut t = HTree { w: [0; 0x201], par: [0; 0x201], ch: [0; 0x201], sym_lookup: [H_NULL; 0x100], escape: H_NULL, ptr: ROOT };
         t.par[ROOT] = H_NULL;
         t.ch[ROOT] = H_NULL;
         t
     }
 
-    fn increase(&mut self, entry: usize) {
+    pub(crate) fn increase(&mut self, entry: usize) {
         self.w[entry] = (self.w[entry] + 1) & 0xFFFF;
         self.normalize(entry);
         if self.w[ROOT] >= H_MAX {
@@ -148,7 +148,7 @@ impl HTree {
         self.ch[dst] = self.ch[src];
     }
 
-    fn add_new_entry(&mut self, code: i32) {
+    pub(crate) fn add_new_entry(&mut self, code: i32) {
         if self.ptr > 0 {
             self.ptr -= 2;
             let i = self.ptr;

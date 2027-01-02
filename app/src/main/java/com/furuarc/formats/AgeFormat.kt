@@ -78,6 +78,7 @@ object AgeFormat : ArchiveFormat {
 
     /** LZSS: 4 KiB window, start position 0xFEE, window filled with 0. Flag bit 1 = literal. */
     internal fun lzss(d: ByteArray, off: Int, n: Int): ByteArray {
+        if (n >= 4096) com.furuarc.core.nativecore.NativeArchive.ageLzss(d, off, n)?.let { return it }
         val out = java.io.ByteArrayOutputStream(n * 4)
         val fr = ByteArray(0x1000)
         var fp = 0xFEE

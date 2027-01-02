@@ -96,6 +96,7 @@ object EscudeFormat : ArchiveFormat {
 
     /** Escu:de LZW decoder: 9..24-bit tokens MSB-first; 0x100 = end, 0x101 = width+1, 0x102 = reset. */
     fun lzwDecode(data: ByteArray): ByteArray {
+        if (data.size >= 4096) com.furuarc.core.nativecore.NativeArchive.lzwDecode(data)?.let { return it }
         if (data.size < 8) throw IOException("Data LZW terlalu pendek")
         val size = ((data[4].toLong() and 0xff) shl 24 or ((data[5].toLong() and 0xff) shl 16) or
             ((data[6].toLong() and 0xff) shl 8) or (data[7].toLong() and 0xff)).toInt()

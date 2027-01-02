@@ -21,6 +21,7 @@ object BgiDsc {
     }
 
     fun decode(d: ByteArray): ByteArray {
+        if (d.size >= 4096) com.furuarc.core.nativecore.NativeScript.bgiDsc(d)?.let { return it }
         if (!isDsc(d)) throw IOException("Bukan DSC")
         val bb = d.le()
         val magic = ((d[0].toInt() and 0xff) or ((d[1].toInt() and 0xff) shl 8)) shl 16

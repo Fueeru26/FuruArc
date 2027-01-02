@@ -132,14 +132,14 @@ object CatSystemCrypt {
         val raw = src.readFully(0x50, n * 0x48)
         val bb = java.nio.ByteBuffer.wrap(raw).order(java.nio.ByteOrder.LITTLE_ENDIAN)
         val out = ArrayList<Triple<String, Long, Long>>(n)
+        val nameKeys = if (n >= 64) com.furuarc.core.nativecore.NativeScript.catNameKeys(key, n) else null
         for (e in 0 until n) {
             val i = e + 1
             val o = e * 0x48
             val off = bb.getInt(o + 0x40) + i
             val size = bb.getInt(o + 0x44)
             val d = bf.decrypt(off, size)
-            tw.sRand(key + i)
-            val nameKey = tw.rand()
+            val nameKey = nameKeys?.get(e) ?: run { tw.sRand(key + i); tw.rand() }
             val name = String(decryptName(raw.copyOfRange(o, o + 0x40), nameKey), cs)
             val offL = d[0].toLong() and 0xffffffffL
             val sizeL = d[1].toLong() and 0xffffffffL

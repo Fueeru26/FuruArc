@@ -46,6 +46,10 @@ private object Rgss {
 
     /** XOR per 4-byte word; a final partial word uses the low bytes of the key. Returns the next key. */
     fun xorWords(buf: ByteArray, n: Int, keyIn: Int): Int {
+        if (n >= 4096) {
+            val next = com.furuarc.core.nativecore.NativeArchive.rgssXor(buf, n, keyIn)
+            if (next >= 0) return next.toInt()
+        }
         var key = keyIn
         var i = 0
         while (i < n) {

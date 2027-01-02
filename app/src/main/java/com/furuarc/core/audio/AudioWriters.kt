@@ -370,6 +370,14 @@ class FlacWriter(private val raf: RandomAccessFile, private val rate: Int, priva
     }
 
     private fun encodeBlock(n: Int) {
+        com.furuarc.core.nativecore.NativeAudio.flacFrame(x[0], if (ch == 2) x[1] else null, n, frameNo)?.let { f ->
+            raf.write(f)
+            if (f.size < minFrame) minFrame = f.size
+            if (f.size > maxFrame) maxFrame = f.size
+            total += n
+            frameNo++
+            return
+        }
         // start from each channel's plan
         var assign: Int
         var a: IntArray

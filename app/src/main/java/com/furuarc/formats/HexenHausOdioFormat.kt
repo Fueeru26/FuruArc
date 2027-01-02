@@ -13,6 +13,7 @@ import java.io.IOException
 import java.io.OutputStream
 
 internal fun rotr4(b: ByteArray, off: Int = 0, len: Int = b.size - off) {
+    if (len >= 4096 && com.furuarc.core.nativecore.NativeArchive.rotr4(b, off, len)) return
     for (i in off until off + len) { val v = b[i].toInt() and 0xff; b[i] = (((v ushr 4) or (v shl 4)) and 0xff).toByte() }
 }
 

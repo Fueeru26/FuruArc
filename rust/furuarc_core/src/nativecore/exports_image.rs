@@ -80,3 +80,64 @@ pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeImage_nPngPixels
         None => std::ptr::null_mut(),
     }
 }
+
+use crate::core::media::{special_enc_img, special_lz};
+
+/// A whole TLG5 file from RGBA pixels, or null (Kotlin fallback).
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeImage_nTlg5(
+    env: JEnv, _this: JObj, rgba: JObj, w: i32, h: i32, colors: i32,
+) -> JObj {
+    if w <= 0 || h <= 0 || colors <= 0 {
+        return std::ptr::null_mut();
+    }
+    match with_bytes(env, rgba, false, |p| special_enc_img::tlg5(p, w as usize, h as usize, colors as usize)).flatten() {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// PGD 'GE' LZ body, or null (Kotlin fallback).
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeImage_nPgdPack(env: JEnv, _this: JObj, data: JObj) -> JObj {
+    // Compressing takes long: work on a copy so that the array is not held critical (that would stall the garbage collector).
+    match with_bytes(env, data, false, |d| d.to_vec()).and_then(|d| special_lz::pgd(&d)) {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}
+
+use crate::core::image::entis_codec;
+
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeImage_nNemesisDecode(
+    env: JEnv, _this: JObj, data: JObj, off: i32, len: i32, out_len: i32,
+) -> JObj {
+    if off < 0 || len < 0 || out_len < 0 {
+        return std::ptr::null_mut();
+    }
+    let (off, len) = (off as usize, len as usize);
+    // copy: decoding can take long, so the array is not held critical
+    let input = match with_bytes(env, data, false, |b| b.get(off..off.checked_add(len)?).map(|s| s.to_vec())).flatten() {
+        Some(v) => v,
+        None => return std::ptr::null_mut(),
+    };
+    match std::panic::catch_unwind(|| entis_codec::nemesis_decode(&input, out_len as usize)) {
+        Ok(Some(v)) => new_byte_array(env, &v),
+        _ => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeImage_nBshfDecrypt(
+    env: JEnv, _this: JObj, buf: JObj, len: i32, key: JObj,
+) -> u8 {
+    if len < 0 {
+        return 0;
+    }
+    let key = match with_bytes(env, key, false, |k| k.to_vec()) {
+        Some(v) => v,
+        None => return 0,
+    };
+    with_bytes(env, buf, true, |b| entis_codec::bshf_decrypt(b, len as usize, &key)).unwrap_or(false) as u8
+}

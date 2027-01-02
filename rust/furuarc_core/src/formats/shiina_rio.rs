@@ -1,2 +1,1 @@
-//! STUB - not ported yet. Rust twin of app/src/main/java/com/furuarc/formats/ShiinaRioFormat.kt (see 02_ROADMAP.md, 03_PROGRESS.csv id 146).
-//! Replace this header with a description when you implement it, then set status in 03_PROGRESS.csv.
+//! Not ported (CSV id 146): the Rust word XOR was slower than Kotlin, kept in eksperimen_lambat/shiina_xor.

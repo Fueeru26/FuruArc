@@ -46,4 +46,32 @@ object NativeCrypto {
             nBlowfishBlocks(key, buf, off, len, le, dec)
         } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("blowfishBlocks", t); false }
     }
+
+    @JvmStatic private external fun nB64Encode(src: ByteArray): ByteArray?
+    @JvmStatic private external fun nB64Decode(src: ByteArray): ByteArray?
+    @JvmStatic private external fun nHexFind(buf: ByteArray, len: Int, pat: ByteArray): Int
+
+    /** null = run the Kotlin code. */
+    fun base64Encode(b: ByteArray): String? {
+        if (!NativeCore.on()) return null
+        return try {
+            nB64Encode(b)?.let { String(it, Charsets.US_ASCII) }
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("base64Encode", t); null }
+    }
+
+    /** null = run the Kotlin code (which also returns null for invalid input). */
+    fun base64Decode(s: String): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try {
+            nB64Decode(ByteArray(s.length) { if (s[it].code < 128) s[it].code.toByte() else -1 })
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("base64Decode", t); null }
+    }
+
+    /** First match of [pat] in buf[0 until len]; -1 = not found, -2 = run the Kotlin code. */
+    fun hexFind(buf: ByteArray, len: Int, pat: ByteArray): Int {
+        if (!NativeCore.on()) return -2
+        return try {
+            nHexFind(buf, len, pat)
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("hexFind", t); -2 }
+    }
 }

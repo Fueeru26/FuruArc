@@ -16,4 +16,24 @@ object NativeAudio {
             nNwaDecode(data, channels, bps, comp, rle, blocks, samples, blockSize, finalSize)?.takeIf { it.size == samples * 2 }
         } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("nwaDecode", t); null }
     }
+
+    @JvmStatic private external fun nFlacFrame(left: IntArray, right: IntArray?, n: Int, frameNo: Long): ByteArray?
+
+    /** One complete FLAC frame for the first [n] samples, or null = run the Kotlin code. */
+    fun flacFrame(left: IntArray, right: IntArray?, n: Int, frameNo: Long): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try {
+            nFlacFrame(left, right, n, frameNo)?.takeIf { it.isNotEmpty() }
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("flacFrame", t); null }
+    }
+
+    @JvmStatic private external fun nMioDecode(data: ByteArray, info: IntArray, chunks: IntArray, outLen: Int): ByteArray?
+
+    /** MIO PCM16 LE; [info] = transformation, architecture, channels, bps, subband; null = run the Kotlin code. */
+    fun mioDecode(data: ByteArray, info: IntArray, chunks: IntArray, outLen: Int): ByteArray? {
+        if (!NativeCore.on()) return null
+        return try {
+            nMioDecode(data, info, chunks, outLen)?.takeIf { it.size == outLen }
+        } catch (t: Throwable) { com.furuarc.core.log.ErrorLog.nativeFallback("mioDecode", t); null }
+    }
 }

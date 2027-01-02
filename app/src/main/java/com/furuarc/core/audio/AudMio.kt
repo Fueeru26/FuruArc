@@ -168,6 +168,11 @@ object MioAudio {
         if (total == 0L) throw IOException("MIO tidak berisi sampel audio")
         val dec = try { Decoder(info) } catch (e: IOException) { throw e }
         val ch = info.channels
+        com.furuarc.core.nativecore.NativeAudio.mioDecode(
+            b, intArrayOf(info.transformation, info.architecture, ch, info.bps, info.subband),
+            IntArray(chunks.size * 4) { i -> val c = chunks[i / 4]; when (i % 4) { 0 -> c.flags; 1 -> c.samples; 2 -> c.pos; else -> c.size } },
+            (total * ch * 2).toInt(),
+        )?.let { return PcmAudio(info.rate, ch, it) }
         val out = ByteArray((total * ch * 2).toInt())
         var wp = 0
         val ctx = Ctx()

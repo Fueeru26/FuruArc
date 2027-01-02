@@ -164,7 +164,8 @@ object Xp3Format : ArchiveFormat {
             if ((sg.flags and 7) == 1) {
                 if (sg.packedSize > Int.MAX_VALUE) throw IOException("Segmen XP3 terlalu besar")
                 val data = IoUtil.inflate(src.readFully(sg.offset, sg.packedSize.toInt()))
-                if (xor != null) for (i in data.indices) data[i] = (data[i].toInt() xor xor).toByte()
+                if (xor != null && !(data.size >= 4096 && com.furuarc.core.nativecore.NativeArchive.xorRange(data, data.size, byteArrayOf(xor.toByte()), 0)))
+                    for (i in data.indices) data[i] = (data[i].toInt() xor xor).toByte()
                 out.write(data)
             } else {
                 // no compression: copy incrementally (safe for segments > 2 GB)

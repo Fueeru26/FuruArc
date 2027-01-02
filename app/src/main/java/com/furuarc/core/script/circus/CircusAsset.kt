@@ -117,7 +117,8 @@ object Crx {
         if (bpp == 32 && info.mode != 1) {
             val flip = if (info.mode == 2) 0 else 0xFF
             var line = 0
-            for (y in 0 until h) {
+            val swapped = out.size >= 4096 && com.furuarc.core.nativecore.NativeScript.crxSwap(out, flip)
+            for (y in 0 until (if (swapped) 0 else h)) {
                 var q = line
                 for (x in 0 until w) {
                     val a = out[q]

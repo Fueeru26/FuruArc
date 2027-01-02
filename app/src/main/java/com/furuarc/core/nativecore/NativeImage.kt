@@ -57,4 +57,26 @@ object NativeImage {
             if (r != null && r.size == w * h * 4) r else null
         } catch (t: Throwable) { ErrorLog.nativeFallback("pngPixels", t); null }
     }
+
+    @JvmStatic private external fun nTlg5(rgba: ByteArray, w: Int, h: Int, colors: Int): ByteArray?
+    @JvmStatic private external fun nPgdPack(data: ByteArray): ByteArray?
+
+    /** A whole TLG5 file (same bytes as the Kotlin writer), or null. */
+    fun tlg5(rgba: ByteArray, w: Int, h: Int, colors: Int): ByteArray? =
+        if (NativeCore.on()) try { nTlg5(rgba, w, h, colors) } catch (t: Throwable) { ErrorLog.nativeFallback("tlg5", t); null } else null
+
+    /** PGD 'GE' LZ body (same bytes as the Kotlin writer), or null. */
+    fun pgdPack(data: ByteArray): ByteArray? =
+        if (NativeCore.on()) try { nPgdPack(data) } catch (t: Throwable) { ErrorLog.nativeFallback("pgdPack", t); null } else null
+
+    @JvmStatic private external fun nNemesisDecode(data: ByteArray, off: Int, len: Int, outLen: Int): ByteArray?
+    @JvmStatic private external fun nBshfDecrypt(buf: ByteArray, len: Int, key: ByteArray): Boolean
+
+    /** ERISA-N output (may be shorter than [outLen]), or null = run the Kotlin code. */
+    fun nemesisDecode(data: ByteArray, off: Int, len: Int, outLen: Int): ByteArray? =
+        if (NativeCore.on()) try { nNemesisDecode(data, off, len, outLen)?.takeIf { it.size <= outLen } } catch (t: Throwable) { ErrorLog.nativeFallback("nemesisDecode", t); null } else null
+
+    /** true = [buf] was decrypted in place. */
+    fun bshfDecrypt(buf: ByteArray, len: Int, key: ByteArray): Boolean =
+        NativeCore.on() && try { nBshfDecrypt(buf, len, key) } catch (t: Throwable) { ErrorLog.nativeFallback("bshfDecrypt", t); false }
 }

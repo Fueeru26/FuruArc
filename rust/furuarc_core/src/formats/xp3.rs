@@ -1,2 +1,1 @@
-//! STUB - not ported yet. Rust twin of app/src/main/java/com/furuarc/formats/Xp3Format.kt (see 02_ROADMAP.md, 03_PROGRESS.csv id 153).
-//! Replace this header with a description when you implement it, then set status in 03_PROGRESS.csv.
+//! Xp3Format.kt reuses the XOR in itufuru.rs and the cxdec filter in core/kirikiri/cxdec.rs (CSV id 153).

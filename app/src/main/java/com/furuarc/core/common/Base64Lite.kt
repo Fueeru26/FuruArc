@@ -5,6 +5,7 @@ object Base64Lite {
     private const val A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
     fun encode(b: ByteArray): String {
+        if (b.size >= 4096) com.furuarc.core.nativecore.NativeCrypto.base64Encode(b)?.let { return it }
         val sb = StringBuilder((b.size + 2) / 3 * 4)
         var i = 0
         while (i < b.size) {
@@ -22,6 +23,7 @@ object Base64Lite {
 
     /** null if any character is outside the base64 alphabet (whitespace/newlines are ignored). */
     fun decode(s: String): ByteArray? {
+        if (s.length >= 4096) com.furuarc.core.nativecore.NativeCrypto.base64Decode(s)?.let { return it }
         val out = java.io.ByteArrayOutputStream(s.length * 3 / 4)
         var acc = 0
         var bits = 0

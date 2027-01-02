@@ -1,5 +1,6 @@
 package com.furuarc.core.media
 
+import com.furuarc.core.nativecore.NativeImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.zip.Deflater
@@ -47,6 +48,7 @@ object SpecialEncImg {
         checkDim(w, h, 65535)
         val colors = if (hasAlpha(img)) 4 else 3
         val px = img.rgba
+        NativeImage.tlg5(px, w, h, colors)?.let { return it }
         val blockH = 4
         val blockCount = (h - 1) / blockH + 1
         val body = ByteArrayOutputStream(w * h * colors + 64)

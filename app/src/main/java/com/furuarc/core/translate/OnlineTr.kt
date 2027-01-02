@@ -72,7 +72,13 @@ object OtHttpImpl : OtHttp {
     }
 }
 
-class OtException(msg: String, val fatal: Boolean = false) : Exception(msg)
+open class OtException(msg: String, val fatal: Boolean = false) : Exception(msg)
+
+/**
+ * The provider could not handle THIS text (blocked by a safety filter, empty answer, HTTP 400 about the content, ...). Not a problem with the
+ * connection or the key, so the run must not stop: the group is split until the one bad line is found; that line is marked failed and skipped.
+ */
+class OtContentException(msg: String) : OtException(msg)
 
 /** Protected text: control codes and glossary terms replaced with tokens, restored after translation. */
 class OtMasked(val text: String, val tokens: List<String>, val escQuote: Boolean = false)
@@ -245,7 +251,13 @@ class OnlineTranslator(
     private class RunCtx(
         val results: MutableMap<Int, String>, val failed: MutableMap<Int, String>,
         val orig: Map<Int, String>, val contextOf: ((Int) -> List<String>)?, val cache: OtCache?, val sig: String,
-    )
+    ) {
+        private var ok = 0
+        private var skipStreak = 0
+        @Synchronized fun noteOk() { ok++; skipStreak = 0 }
+        /** A single line the provider refuses. Stops only when NOTHING has worked so far (then it is a wrong setting, not the text). */
+        @Synchronized fun noteSkip(): Boolean { skipStreak++; return ok == 0 && skipStreak >= 6 }
+    }
 
     /**
      * Translate [items] (index -> original text). [isCancelled] is checked between requests; [onProgress] (done, total).
@@ -305,6 +317,12 @@ class OnlineTranslator(
         return OtRun(LinkedHashMap(results), LinkedHashMap(failed), skipped, abortedRef.get(), skippedIdx, cachedN)
     }
 
+    /** One line cannot be translated: mark it failed and go on with the next ones. */
+    private fun skipOne(x: Pair<Int, OtMasked>, msg: String, rc: RunCtx) {
+        rc.failed[x.first] = msg
+        if (rc.noteSkip()) throw OtException(msg, true)
+    }
+
     private fun translateBatch(b: List<Pair<Int, OtMasked>>, rc: RunCtx) {
         val outs: List<String> = try {
             callProvider(b.map { it.second.text }, rc.contextOf?.invoke(b[0].first) ?: emptyList())
@@ -314,8 +332,19 @@ class OnlineTranslator(
                 translateBatch(b.subList(0, h), rc); translateBatch(b.subList(h, b.size), rc)
                 return
             }
-            throw OtException(e.message ?: "?")
+            skipOne(b[0], e.message ?: "?", rc)
+            return
+        } catch (e: OtContentException) {
+            if (b.size > 1) {
+                // find the line(s) the provider refuses: split, translate the rest, skip the bad one
+                val h = b.size / 2
+                translateBatch(b.subList(0, h), rc); translateBatch(b.subList(h, b.size), rc)
+                return
+            }
+            skipOne(b[0], e.message ?: "?", rc)
+            return
         }
+        rc.noteOk()
         for ((k, x) in b.withIndex()) {
             val r = OtProtect.restore(outs[k], x.second)
             if (r == null) rc.failed[x.first] = "kode"
@@ -385,6 +414,7 @@ class OnlineTranslator(
                     sleeper(maxOf(r.retryAfter * 1000L, 1000L shl attempt).coerceAtMost(20_000))
                     continue
                 }
+                if (r.code == 400 || r.code == 422) throw OtContentException("HTTP ${r.code}: " + clip(r.body))
                 throw OtException("HTTP ${r.code}: " + clip(r.body), true)
             } catch (e: IOException) {
                 last = e.message ?: e.javaClass.simpleName
@@ -425,10 +455,10 @@ class OnlineTranslator(
         val r = send("POST", "https://index-translate.bilibili.com/v1/chat/completions",
             mapOf("Content-Type" to "application/json", "User-Agent" to "Index-Translate-Client/1.0"), Json.write(body))
         val o = Json.parse(r.body) as? Map<*, *> ?: throw OtException("bad response")
-        val ch = (o["choices"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: throw OtException("empty response")
-        val c = ((ch["message"] as? Map<*, *>)?.get("content") as? String) ?: throw OtException("empty response")
+        val ch = (o["choices"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: throw OtContentException("empty response")
+        val c = ((ch["message"] as? Map<*, *>)?.get("content") as? String) ?: throw OtContentException("empty response")
         val out = c.replace(Regex("(?s)<think>.*?</think>"), "").trim()
-        if (out.isEmpty()) throw OtException("empty response")
+        if (out.isEmpty()) throw OtContentException("empty response")
         return out
     }
 
@@ -579,8 +609,10 @@ class OnlineTranslator(
                 val r = send("POST", "https://generativelanguage.googleapis.com/v1beta/models/" + enc(cfg.model.trim()) + ":generateContent",
                     mapOf("Content-Type" to "application/json", "x-goog-api-key" to cfg.apiKey.trim()), Json.write(body))
                 val o = Json.parse(r.body) as? Map<*, *> ?: throw OtException("bad response")
-                val cand = (o["candidates"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: throw OtException("Gemini: empty response (blocked?)")
-                val parts = (cand["content"] as? Map<*, *>)?.get("parts") as? List<*> ?: throw OtException("Gemini: empty response")
+                val block = ((o["promptFeedback"] as? Map<*, *>)?.get("blockReason") as? String)?.let { " [$it]" } ?: ""
+                val cand = (o["candidates"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: throw OtContentException("Gemini: empty response (blocked?)$block")
+                val fin = (cand["finishReason"] as? String)?.takeIf { it != "STOP" && it != "MAX_TOKENS" }?.let { " [$it]" } ?: ""
+                val parts = (cand["content"] as? Map<*, *>)?.get("parts") as? List<*> ?: throw OtContentException("Gemini: empty response$fin$block")
                 content = parts.joinToString("") { ((it as? Map<*, *>)?.get("text") as? String) ?: "" }
             }
             cfg.provider == OtProvider.CLAUDE -> {
@@ -591,7 +623,7 @@ class OnlineTranslator(
                 val r = send("POST", "https://api.anthropic.com/v1/messages",
                     mapOf("Content-Type" to "application/json", "x-api-key" to cfg.apiKey.trim(), "anthropic-version" to "2023-06-01"), Json.write(body))
                 val o = Json.parse(r.body) as? Map<*, *> ?: throw OtException("bad response")
-                val parts = o["content"] as? List<*> ?: throw OtException("Claude: empty response")
+                val parts = o["content"] as? List<*> ?: throw OtContentException("Claude: empty response")
                 content = parts.joinToString("") { ((it as? Map<*, *>)?.get("text") as? String) ?: "" }
             }
             else -> {
@@ -609,8 +641,8 @@ class OnlineTranslator(
                     if (e.message?.startsWith("HTTP 400") == true) call(false) else throw e
                 }
                 val o = Json.parse(r.body) as? Map<*, *> ?: throw OtException("bad response")
-                val ch = (o["choices"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: throw OtException("empty response")
-                content = ((ch["message"] as? Map<*, *>)?.get("content") as? String) ?: throw OtException("empty response")
+                val ch = (o["choices"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: throw OtContentException("empty response")
+                content = ((ch["message"] as? Map<*, *>)?.get("content") as? String) ?: throw OtContentException("empty response")
             }
         }
         val l = parseLlmList(content) ?: throw OtMismatch("parse")

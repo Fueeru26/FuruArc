@@ -55,6 +55,8 @@ object IoUtil {
 
     /** XOR the buffer with a repeating key; [startPos] = position relative to the start of the file. */
     fun xorKey(buf: ByteArray, n: Int, startPos: Long, key: ByteArray) {
+        // one-byte keys only: Rust was slower than this loop for longer keys
+        if (key.size == 1 && n >= 4096 && com.furuarc.core.nativecore.NativeArchive.xorRange(buf, n, key, 0)) return
         var k = (startPos % key.size).toInt()
         for (i in 0 until n) {
             buf[i] = (buf[i].toInt() xor key[k].toInt()).toByte()

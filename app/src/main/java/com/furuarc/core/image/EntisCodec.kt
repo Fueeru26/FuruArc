@@ -93,6 +93,10 @@ object EntisCodec {
 
     /** 4-byte XOR (NOA checksum) of the original data. */
     fun xorSum(data: ByteArray, off: Int, len: Int): ByteArray {
+        if (len >= 4096) {
+            val v = com.furuarc.core.nativecore.NativeArchive.xorSum(data, off, len)
+            if (v >= 0) return ByteArray(4) { (v shr (8 * it)).toByte() }
+        }
         val c = ByteArray(4)
         for (i in 0 until len) c[i and 3] = (c[i and 3].toInt() xor data[off + i].toInt()).toByte()
         return c
@@ -100,6 +104,7 @@ object EntisCodec {
 
     // BSHF-decrypt a buffer of length len (rounded down to a multiple of 32); returns the length.
     fun bshfDecrypt(buf: ByteArray, len: Int, password: String): Int {
+        if (com.furuarc.core.nativecore.NativeImage.bshfDecrypt(buf, len, bshfKey(password))) return len / 32 * 32
         val b = Bshf(password)
         val n = len / 32 * 32
         var o = 0
@@ -184,7 +189,7 @@ object EntisCodec {
 
         private fun bit(): Int {
             if (!prefetch()) return 1
-            val v = intBuf ushr 31
+            val v = intBuf shr 31 // 0 or -1 (as GARbro); 1 only means end of data
             intCount--; intBuf = intBuf shl 1
             return v
         }
@@ -252,7 +257,7 @@ object EntisCodec {
                     if (++postBits >= 256) return -1
                     nb = 0
                 }
-                codeReg = ((codeReg shl 1) or nb.toLong()) and 0xffffffffL
+                codeReg = ((codeReg shl 1) or (nb.toLong() and 1L)) and 0xffffffffL
                 augend = augend shl 1
             }
             codeReg = codeReg and 0xFFFF
@@ -385,6 +390,7 @@ object EntisCodec {
 
     // ERISA-N decompression: input from off, length len, output outLen bytes.
     fun nemesisDecode(data: ByteArray, off: Int, len: Int, outLen: Int): ByteArray {
+        com.furuarc.core.nativecore.NativeImage.nemesisDecode(data, off, len, outLen)?.let { return it }
         val out = ByteArray(outLen)
         val n = Nemesis(data, off, off + len).decode(out, 0, outLen)
         return if (n == outLen) out else out.copyOf(n)

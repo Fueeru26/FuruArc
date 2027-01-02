@@ -69,3 +69,38 @@ pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCrypto_nUnityDec
         None => std::ptr::null_mut(),
     }
 }
+
+use crate::core::common::{base64_lite, hex_tools};
+
+/// Result = base64 ASCII, null = not done.
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCrypto_nB64Encode(env: JEnv, _this: JObj, src: JObj) -> JObj {
+    match with_bytes(env, src, false, |b| base64_lite::encode(b)) {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// src = one byte per char. null = invalid or not done.
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCrypto_nB64Decode(env: JEnv, _this: JObj, src: JObj) -> JObj {
+    match with_bytes(env, src, false, |b| base64_lite::decode(b)).flatten() {
+        Some(v) => new_byte_array(env, &v),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Index in buf[..len], -1 = not found, -2 = not done.
+#[no_mangle]
+pub unsafe extern "C" fn Java_com_furuarc_core_nativecore_NativeCrypto_nHexFind(
+    env: JEnv, _this: JObj, buf: JObj, len: i32, pat: JObj,
+) -> i32 {
+    let p = match with_bytes(env, pat, false, |p| p.to_vec()) {
+        Some(p) if len >= 0 && !p.is_empty() => p,
+        _ => return -2,
+    };
+    with_bytes(env, buf, false, |b| {
+        b.get(..len as usize).map_or(-2, |s| hex_tools::find(s, &p).map_or(-1, |i| i as i32))
+    })
+    .unwrap_or(-2)
+}

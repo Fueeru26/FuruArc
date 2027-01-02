@@ -70,7 +70,10 @@ object HexTools {
             if (k <= 0) break
             val arr = buf.array()
             val last = k - pat.size
-            var i = 0
+            // -2 = native not used: fall through to the Kotlin loop
+            val hit = com.furuarc.core.nativecore.NativeCrypto.hexFind(arr, k, pat)
+            if (hit >= 0) return pos + hit
+            var i = if (hit == -1) last + 1 else 0
             while (i <= last) {
                 if (arr[i] == pat[0]) {
                     var j = 1

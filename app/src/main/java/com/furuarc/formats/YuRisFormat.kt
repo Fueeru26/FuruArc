@@ -117,6 +117,10 @@ object YuRisFormat : ArchiveFormat {
     }
 
     private fun murmur2(d: ByteArray, off: Int = 0, len: Int = d.size): Int {
+        if (len >= 4096) {
+            val v = com.furuarc.core.nativecore.NativeArchive.murmur2(d, off, len)
+            if (v >= 0) return v.toInt()
+        }
         val m = 0x5bd1e995
         var h = len
         var i = off

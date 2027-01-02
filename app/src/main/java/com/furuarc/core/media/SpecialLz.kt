@@ -1,5 +1,6 @@
 package com.furuarc.core.media
 
+import com.furuarc.core.nativecore.NativeImage
 import java.io.ByteArrayOutputStream
 
 /**
@@ -93,6 +94,7 @@ object SpecialLz {
      * ((offset shl 4) or 8 or (len-4)) as 16 bits, a longer one (up to 2051) is ((offset shl 4) or (len-4) shr 8) then (len-4) and 255.
      */
     fun pgd(data: ByteArray): ByteArray {
+        NativeImage.pgdPack(data)?.let { return it }
         val n = data.size
         val s = IntArray(n) { data[it].toInt() and 0xFF }
         val out = ByteArrayOutputStream(n / 2 + 16)

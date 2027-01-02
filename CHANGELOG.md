@@ -11,7 +11,16 @@ All notable changes to FuruArc are listed here.
 - **Localize Assets Project** (Create Project): Unpack, View assets, Edit images, Convert assets, Compare with the original and Pack, for translating text inside game images.
 - **Rust core** (parts 1-4): the XP3 cxdec filter, the G00 LZ reader / writer and the Siglus LZSS / XOR , the Game Assets file classification and the TLG image decoder run as native Rust code (`rust/`). The Kotlin code stays as the fallback and takes over automatically if the native code is missing or fails.
 - **Rust core** (parts 5-8): Blowfish decryption / encryption, reading and writing RPG Maker MV saves and the NWA audio decoder also run as Rust code, as does the Siglus key recovery in Key Finder and opening encrypted PBD (TJS/4s0) files, with the same automatic Kotlin fallback.
-- **Rust core** (part 9): the CatSystem2 HG-2 / HG-3 lossless EntisGLS ERI, PNA and Majiro RCT / RC8 image decoders also run as Rust code, with the same automatic Kotlin fallback.
+- **Rust core** (part 9): the CatSystem2 HG-2 / HG-3 lossless EntisGLS ERI, PNA and Majiro RCT / RC8 image decoders, plus writing TLG5 and compressed PGD images, also run as Rust code, with the same automatic Kotlin fallback.
+- **Rust core**: saving audio as FLAC also runs as Rust code, with the same automatic Kotlin fallback.
+- **Rust core**: NOA archive decryption (BSHF) and ERISA-N decompression also run as Rust code.
+- **Rust core**: decoding Entis MIO audio also runs as Rust code.
+- **Rust core**: single-byte XOR (XP3, Itufuru), the NOA checksum and YPF hashing also run as Rust code.
+- **Rust core**: large Base64 data and searching in the Hex Viewer also run as Rust code.
+- **Rust core**: unpacking BGI (DSC) files, reading large NeXAS indexes and preparing CatSystem2 file names also use Rust, with the same automatic Kotlin fallback.
+- **Rust core**: unpacking Eushully (AGE) indexes, Escu:de, RGSS and HexenHaus archives uses Rust for the heavy decoding, with the same automatic Kotlin fallback.
+- Fixed the ERISA-N (NOA) decompressor reading data bits of value 1 incorrectly.
+- **Online Translation** no longer stops when the service refuses a line (blocked / explicit text, empty answer): that line is skipped and marked as failed, and the run continues with the other lines (use "Retry failed" later).
 - **Error log**: failures and crashes are written to `Android/media/<package>/files/furuarc-error.log`, readable with any file manager.
 
 ## 1.08

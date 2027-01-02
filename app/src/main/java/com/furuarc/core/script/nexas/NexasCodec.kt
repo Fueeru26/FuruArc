@@ -43,6 +43,7 @@ object NexasCodec {
 
     /** Decode [outLen] bytes from [data] (offset [off], length [len]). */
     fun huffDecode(data: ByteArray, off: Int, len: Int, outLen: Int): ByteArray {
+        if (outLen >= 4096) com.furuarc.core.nativecore.NativeScript.nexasHuff(data, off, len, outLen)?.let { return it }
         val r = BitIn(data, off, off + len)
         val root = readTree(r, 0, IntArray(1))
         val out = ByteArray(outLen)
